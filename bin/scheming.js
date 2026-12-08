@@ -1,0 +1,94 @@
+#!/usr/bin/env node
+import { parseArgs } from 'util'
+import { DEFAULT_CONFIG_PATH, loadConfig, loadSchemas } from '../src/js/cli/config.js'
+import { readInput } from '../src/js/cli/input.js'
+import { validateRows, INVALID } from '../src/js/cli/validate.js'
+import { printReport } from '../src/js/cli/report.js'
+import { DEFAULT_EMIT_DIR, emitSchemas } from '../src/js/cli/emit.js'
+import { writeInit } from '../src/js/cli/init.js'
+
+const USAGE = `Usage: scheming <command> [options]
+
+Commands:
+  validate [input]   Check config instances against their schema modules
+  emit               Write the JSON Schema for every mapped schema module
+  init               Create a starter ${DEFAULT_CONFIG_PATH}
+
+Options:
+  -c, --config <path>     Mapping file (default ${DEFAULT_CONFIG_PATH})
+      --allow-additional  Allow properties the schema does not declare
+  -h, --help              Show this help
+
+validate:
+  -f, --format table|json Output format (default table)
+  -k, --kind <name>       Only check this kind (repeatable)
+      --only-invalid      List only invalid instances
+      --emit <dir>        Also write the JSON Schema files to <dir>
+
+emit:
+  -o, --out <dir>         Output folder (default ${DEFAULT_EMIT_DIR})
+
+init:
+      --force             Overwrite an existing mapping file
+`
+
+const main = async () => {
+    const { values: opts, positionals } = parseArgs({
+        allowPositionals: true,
+        options: {
+            config: { type: 'string', short: 'c', default: DEFAULT_CONFIG_PATH },
+            'allow-additional': { type: 'boolean', default: false },
+            format: { type: 'string', short: 'f', default: 'table' },
+            kind: { type: 'string', short: 'k', multiple: true },
+            'only-invalid': { type: 'boolean', default: false },
+            emit: { type: 'string' },
+            out: { type: 'string', short: 'o', default: DEFAULT_EMIT_DIR },
+            force: { type: 'boolean', default: false },
+            help: { type: 'boolean', short: 'h', default: false },
+        },
+    })
+
+    const [command, ...rest] = positionals
+    if (opts.help || !command) {
+        console.log(USAGE)
+        return command || opts.help ? 0 : 2
+    }
+
+    switch (command) {
+        case 'init': {
+            writeInit(opts.config, { force: opts.force })
+            console.log(`Created ${opts.config}`)
+            return 0
+        }
+        case 'emit': {
+            const config = await loadConfig(opts.config)
+            const schemas = await loadSchemas(config.mappings, { allowAdditional: opts['allow-additional'] })
+            for (const f of emitSchemas(schemas, opts.out)) console.log(`Wrote ${f}`)
+            return 0
+        }
+        case 'validate': {
+            if (!['table', 'json'].includes(opts.format)) throw new Error(`Unknown --format: ${opts.format}`)
+            const config = await loadConfig(opts.config)
+            const schemas = await loadSchemas(config.mappings, { allowAdditional: opts['allow-additional'] })
+            if (opts.emit) for (const f of emitSchemas(schemas, opts.emit)) console.error(`Wrote ${f}`)
+            const rows = readInput(rest[0] ?? config.input)
+            const results = validateRows(rows, {
+                kindField: config.kindField,
+                idFields: config.idFields,
+                schemas,
+                kinds: opts.kind,
+            })
+            printReport(results, { format: opts.format, onlyInvalid: opts['only-invalid'], idFields: config.idFields })
+            return results.some(r => r.status === INVALID) ? 1 : 0
+        }
+        default:
+            console.error(`Unknown command: ${command}\n`)
+            console.error(USAGE)
+            return 2
+    }
+}
+
+main().then(
+    code => { process.exitCode = code },
+    err => { console.error(`Error: ${err.message}`); process.exitCode = 2 },
+)
