@@ -2,7 +2,7 @@
 export default {
     input: './data/input/endpoint_configs.json',
     kindField: 'StepType',
-    idFields: ['QuerySystem', 'QueryName'],
+    idFields: ['StepRef'],
     mappings: [
         { kind: 'API / Query request', field: 'EndpointConfig', schema: './src/js/schema/api_rest_request_schema.js' },
         { kind: 'API / File request', field: 'EndpointConfig', schema: './src/js/schema/api_file_request_schema.js' },

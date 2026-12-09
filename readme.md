@@ -21,11 +21,16 @@ npm install
 
 ```
 scheming validate [input] [-f table|json] [-k <kind>]... [--only-invalid] [--emit <dir>] [--allow-additional]
+                  [-e <n>] [-g <index>]... [--whole] [--random]
 scheming emit [-o <dir>] [--allow-additional]
 scheming init [--force]
 ```
 
 All commands take `-c, --config <path>` (default `./scheming.config.js`).
+`validate -e <n>` shows up to n **error examples** under each error group: the distinct values found at the
+error path, labelled with the `idFields`. `-g <index>` (repeatable) narrows this to groups by their index in
+"Errors grouped by path". `--whole` shows whole config instances, and `--random` picks at random.
+
 `validate` exits 1 when any instance is invalid and 2 on a usage or input error.
 
 ## Mapping file

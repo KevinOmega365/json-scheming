@@ -24,6 +24,11 @@ validate:
   -k, --kind <name>       Only check this kind (repeatable)
       --only-invalid      List only invalid instances
       --emit <dir>        Also write the JSON Schema files to <dir>
+  -e, --examples <n>      Show up to n error examples per error group
+  -g, --group <index>     Only show examples for this error group (repeatable;
+                          index from "Errors grouped by path"; n defaults to 1)
+      --whole             Show the whole config instance, not the value at the path
+      --random            Pick examples at random instead of the first n
 
 emit:
   -o, --out <dir>         Output folder (default ${DEFAULT_EMIT_DIR})
@@ -31,6 +36,12 @@ emit:
 init:
       --force             Overwrite an existing mapping file
 `
+
+const toIndex = (flag, raw, min) => {
+    const n = Number(raw)
+    if (!Number.isInteger(n) || n < min) throw new Error(`${flag} must be an integer >= ${min}, got: ${raw}`)
+    return n
+}
 
 const main = async () => {
     const { values: opts, positionals } = parseArgs({
@@ -42,6 +53,10 @@ const main = async () => {
             kind: { type: 'string', short: 'k', multiple: true },
             'only-invalid': { type: 'boolean', default: false },
             emit: { type: 'string' },
+            examples: { type: 'string', short: 'e' },
+            group: { type: 'string', short: 'g', multiple: true },
+            whole: { type: 'boolean', default: false },
+            random: { type: 'boolean', default: false },
             out: { type: 'string', short: 'o', default: DEFAULT_EMIT_DIR },
             force: { type: 'boolean', default: false },
             help: { type: 'boolean', short: 'h', default: false },
@@ -68,6 +83,12 @@ const main = async () => {
         }
         case 'validate': {
             if (!['table', 'json'].includes(opts.format)) throw new Error(`Unknown --format: ${opts.format}`)
+            const examples = {
+                examples: opts.examples === undefined ? undefined : toIndex('--examples', opts.examples, 1),
+                groups: opts.group?.map(g => toIndex('--group', g, 0)),
+                whole: opts.whole,
+                random: opts.random,
+            }
             const config = await loadConfig(opts.config)
             const schemas = await loadSchemas(config.mappings, { allowAdditional: opts['allow-additional'] })
             if (opts.emit) for (const f of emitSchemas(schemas, opts.emit)) console.error(`Wrote ${f}`)
@@ -78,7 +99,7 @@ const main = async () => {
                 schemas,
                 kinds: opts.kind,
             })
-            printReport(results, { format: opts.format, onlyInvalid: opts['only-invalid'], idFields: config.idFields })
+            printReport(results, { format: opts.format, onlyInvalid: opts['only-invalid'], idFields: config.idFields, examples })
             return results.some(r => r.status === INVALID) ? 1 : 0
         }
         default:
