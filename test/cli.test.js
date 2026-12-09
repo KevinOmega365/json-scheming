@@ -31,3 +31,14 @@ test('validate skips a kind with no schema module, and an empty config field its
     assert.equal(byRef(report, 'unknown').reason, 'no schema module for kind')
     assert.equal(byRef(report, 'custom').status, 'skipped')
 })
+
+test('validate skips a filled config field that has no schema module, even when its kind has one for another config field', () => {
+    const { report, stderr } = validate()
+
+    assert.ok(report, stderr)
+    const custom = report.results.filter(r => r.StepRef === 'custom')
+    assert.deepEqual(custom.map(r => [r.field, r.status, r.reason]), [
+        ['EndpointConfig', 'skipped', 'optional config is absent'],
+        ['StepConfig', 'skipped', 'no schema module for config field'],
+    ])
+})

@@ -12,8 +12,9 @@ const isAbsent = v => v === null || v === undefined || v === ''
 
 /**
  * Check every config instance in every row against the schema modules for its kind.
- * Returns one result per (row, mapped field), plus one skipped result for rows
- * whose kind has no schema module at all.
+ * Returns one result per (row, mapped field), one skipped result for rows whose
+ * kind has no schema module at all, and one skipped result per filled config
+ * field that has no schema module for the row's kind.
  */
 export const validateRows = (rows, { kindField, idFields, schemas, kinds }) => {
     const ajv = new Ajv({ allErrors: true, strict: false })
@@ -22,6 +23,8 @@ export const validateRows = (rows, { kindField, idFields, schemas, kinds }) => {
         if (!compiled.has(m.id)) compiled.set(m.id, ajv.compile(m.jsonSchema))
         return compiled.get(m.id)
     }
+    // The config fields are the ones some schema module targets.
+    const configFields = [...new Set(schemas.map(m => m.field))]
 
     const results = []
     for (const [rowIndex, row] of rows.entries()) {
@@ -67,6 +70,11 @@ export const validateRows = (rows, { kindField, idFields, schemas, kinds }) => {
                 reason: ok ? '' : 'schema mismatch',
                 errors: ok ? [] : validate.errors.map(e => formatError(e, instance)),
             })
+        }
+
+        for (const field of configFields) {
+            if (forKind.some(m => m.field === field) || isAbsent(row[field])) continue
+            results.push({ ...base, field, schema: null, status: SKIPPED, reason: 'no schema module for config field', errors: [] })
         }
     }
     return results

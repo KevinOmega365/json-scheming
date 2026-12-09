@@ -68,4 +68,4 @@ export default schemaModule({
 Start a new kind with `schema: strictObject()` and grow it through the refinement loop (see [GLOSSARY.md](GLOSSARY.md)).
 Use `strictObject()` for nested objects too, so undeclared properties show up as error groups.
 Loading fails if two schema modules share an id or claim the same kind and config field.
-A kind with no schema module is reported as **skipped**.
+A kind with no schema module is reported as **skipped**, and so is each filled config field with no schema module for its kind, so the skipped list is the complete to-do list.
