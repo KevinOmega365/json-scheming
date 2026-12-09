@@ -4,8 +4,8 @@ export default {
     kindField: 'StepType',
     idFields: ['StepRef'],
     mappings: [
-        { kind: 'API / Query request', field: 'EndpointConfig', schema: './src/js/schema/api_rest_request_schema.js' },
-        { kind: 'API / File request', field: 'EndpointConfig', schema: './src/js/schema/api_file_request_schema.js' },
+        { kind: 'API / Query request', field: 'EndpointConfig', schema: './src/js/schema/endpoint_api_rest_request_schema.js' },
+        { kind: 'API / File request', field: 'EndpointConfig', schema: './src/js/schema/endpoint_api_file_request_schema.js' },
         { kind: 'Stored Procedure', field: 'StepConfig', schema: './src/js/schema/step_stored_procedure_schema.js' },
         { kind: 'Insert file (filestore)', field: 'StepConfig', schema: './src/js/schema/step_insert_file_filestore_schema.js' },
     ],

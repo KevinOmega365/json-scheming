@@ -1,13 +1,6 @@
 ///////////////////////////////////////////////////////////////////// import //
 
 import S from 'fluent-json-schema'
-import { // todo: cruft?
-    cursorContentJsonPagingHandler, // todo: cruft?
-    cursorUrlDBQueuePagingHandler, // todo: cruft?
-    cursorUrlNextLinkPagingHandler, // todo: cruft?
-    incrementUrlDefaultPagingHandler, // todo: cruft?
-    noPagingDefaultPagingHandler, // todo: cruft?
-} from './paging/paging_handler_types.js' // todo: cruft?
 
 //////////////////////////////////////////////////// allow unused properties //
 
