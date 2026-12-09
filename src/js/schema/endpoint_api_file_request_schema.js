@@ -1,15 +1,11 @@
 ///////////////////////////////////////////////////////////////////// import //
 
 import S from 'fluent-json-schema'
-
-//////////////////////////////////////////////////// allow unused properties //
-
-const ALLOW_UNUSED_PROPERTIES = false
+import { schemaModule, strictObject } from '../cli/schema_module.js'
 
 //////////////////////////////////////////////////////// authenticator types //
 
-const basicAuthenticator = S.object()
-    .additionalProperties(ALLOW_UNUSED_PROPERTIES)
+const basicAuthenticator = strictObject()
     .id('#BasicAuthenticator')
     .prop('Type',
         S.string()
@@ -18,15 +14,13 @@ const basicAuthenticator = S.object()
             .required()
     )
     .prop('Parameters',
-        S.object()
-            .additionalProperties(ALLOW_UNUSED_PROPERTIES)
+        strictObject()
             .required()
             .prop('username', S.string().required())
             .prop('password', S.string().required())
     )
 
-const oauth2ClientCredentialsAuthenticator = S.object()
-    .additionalProperties(ALLOW_UNUSED_PROPERTIES)
+const oauth2ClientCredentialsAuthenticator = strictObject()
     .id('#OAUTH2ClientCredentialsAuthenticator')
     .prop('Type',
         S.string()
@@ -37,8 +31,7 @@ const oauth2ClientCredentialsAuthenticator = S.object()
     .prop('TokenUri', S.string().required())
     .prop('TokenRequestTimeout', S.integer().required())
     .prop('TokenRequestParameters',
-        S.object()
-            .additionalProperties(ALLOW_UNUSED_PROPERTIES)
+        strictObject()
             .required()
             .prop('grant_type', S.string().required())
             .prop('Client_ID', S.string().required())
@@ -48,8 +41,7 @@ const oauth2ClientCredentialsAuthenticator = S.object()
 
 ///////////////////////////////////////////////////////// file handler types //
 
-const directUrlFileHandler = S.object()
-    .additionalProperties(ALLOW_UNUSED_PROPERTIES)
+const directUrlFileHandler = strictObject()
     .id('#DirectUrlFileHandler')
 
     .prop('FileDownloadMaxDegreeOfParallelism', S.integer())
@@ -73,8 +65,7 @@ const directUrlFileHandler = S.object()
             .required()
     )
 
-const delegatedUrlFileHandler = S.object()
-    .additionalProperties(ALLOW_UNUSED_PROPERTIES)
+const delegatedUrlFileHandler = strictObject()
     .id('#DelegatedUrlFileHandler')
 
     .prop('FileDownloadMaxDegreeOfParallelism', S.integer())
@@ -82,8 +73,7 @@ const delegatedUrlFileHandler = S.object()
     .prop('FilesToDownloadViewName', S.string())
     .prop('FilterOnBatchRef', S.boolean())
     .prop('FilterOnGroupRef', S.boolean())
-    .prop('LargeFileHandling', S.object()
-        .additionalProperties(ALLOW_UNUSED_PROPERTIES)
+    .prop('LargeFileHandling', strictObject()
         .prop('FileSizeColumnName', S.string().required())
         .prop('LargeFileSizeThresholdBytes', S.integer().required())
         .prop('TempFileFolderName', S.string().required())
@@ -106,8 +96,7 @@ const delegatedUrlFileHandler = S.object()
 
 /////////////////////////////////////////////////////// paging handler types //
 
-const noPagingHandler = S.object()
-        .additionalProperties(ALLOW_UNUSED_PROPERTIES)
+const noPagingHandler = strictObject()
         .id('#NoPagingHandler')
         .prop('OldType', S.string()) // todo: get rid of this
         .prop('Type',
@@ -119,42 +108,33 @@ const noPagingHandler = S.object()
 
 ///////////////////////////////////////////////////////////////////// schema //
 
-export const getFileRequestSchema = () => {
+export default schemaModule({
+    id: 'endpoint_api_file_request',
+    kind: 'API / File request',
+    field: 'EndpointConfig',
+    title: 'API File Request',
+    description: 'REST API File Downloader Config Schema',
+    schema: strictObject()
+        .prop(
+            'AuthenticationHandlerConfig',
+            S.oneOf([basicAuthenticator, oauth2ClientCredentialsAuthenticator])
+        )
 
-const schema = S.object()
+        .prop('DataRootPath', S.string().required())
 
-    .additionalProperties(ALLOW_UNUSED_PROPERTIES)
+        .prop(
+            'FileHandlerConfig',
+            S.oneOf([directUrlFileHandler, delegatedUrlFileHandler])
+        )
+        .prop('MAX_QUERY_RETRIES', S.integer())
+        .prop('MAX_QUERY_DELAY', S.integer())
 
-    .id('api_file_request')
-    .title('API File Request')
-    .description('REST API File Downloader Config Schema')
+        .prop(
+            'PagingHandlerConfig',
+            S.oneOf([noPagingHandler])
+        )
 
-    .prop(
-        'AuthenticationHandlerConfig',
-        S.oneOf([basicAuthenticator, oauth2ClientCredentialsAuthenticator])
-    )
+        .prop('QUERY_TIMEOUT', S.integer())
 
-    .prop('DataRootPath', S.string().required())
-
-    .prop(
-        'FileHandlerConfig',
-        S.oneOf([directUrlFileHandler, delegatedUrlFileHandler])
-    )
-    .prop('MAX_QUERY_RETRIES', S.integer())
-    .prop('MAX_QUERY_DELAY', S.integer())
-
-    .prop(
-        'PagingHandlerConfig',
-        S.oneOf([noPagingHandler])
-    )
-
-    .prop('QUERY_TIMEOUT', S.integer())
-
-    .prop('QueryUri', S.string().required())
-
-    return schema
-}
-
-///////////////////////////////////////////////////////////////////////////////
-
-export default getFileRequestSchema
+        .prop('QueryUri', S.string().required()),
+})

@@ -8,8 +8,19 @@ _Avoid_: entry, record, row
 The category that decides which schema a config instance is checked against (for endpoint configs, the step type, e.g. `API / File request`).
 _Avoid_: type (overloaded with JSON Schema `type`)
 
+**Config field**
+The column of an exported row that holds a config instance, e.g. `EndpointConfig` or `StepConfig`. One kind may carry config instances in several config fields, each with its own shape.
+_Avoid_: column, config (alone)
+
+**Property**
+A key inside a config instance, e.g. `Procedure` in a stored procedure `StepConfig`. A property may be required or optional in its schema.
+_Avoid_: field (that is the config field holding the whole config instance)
+
+**Refinement loop**
+How a schema module is grown from the evidence: start from an empty strict schema, add every property the error groups reveal as required, relax the ones some config instances lack to optional, and mark obvious outliers deprecated. Repeat until coverage.
+
 **Schema module**
-A hand-written definition of the formal schema for one kind of config instance. The source of truth; the emitted JSON Schema is derived from it.
+A hand-written definition of the formal schema for the config instances of one kind in one config field. It names the kind and config field it covers. The source of truth; the emitted JSON Schema is derived from it.
 
 **Coverage**
 The state where every config instance of a kind validates against its schema. The goal of the refinement loop.

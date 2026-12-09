@@ -1,22 +1,20 @@
 import fs from 'fs'
 
-const TEMPLATE = `// Mapping file for the scheming CLI.
+const TEMPLATE = `// Config file for the scheming CLI.
 // Paths are relative to this file.
 export default {
     // Default {fields, data} export to validate when no <input> is given.
     input: './data/input/configs.json',
 
-    // Column whose value decides which schema applies (the "kind").
+    // Column whose value decides which schema module applies (the "kind").
     kindField: 'StepType',
 
     // Columns shown in the report to identify each row.
-    idFields: ['QuerySystem', 'QueryName'],
+    idFields: ['StepRef'],
 
-    // One entry per (kind, config field). A field with no entry for a kind is skipped.
-    // required (default true): a missing value is invalid; when false it is skipped.
-    mappings: [
-        // { kind: 'My kind', field: 'MyConfig', schema: './src/js/schema/my_schema.js' },
-    ],
+    // Directory of schema modules. Every top-level .js file in it is one schema module,
+    // declaring the kind and config field it covers. Subfolders hold shared helpers.
+    schemas: './src/js/schema',
 }
 `
 

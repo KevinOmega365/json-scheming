@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 import { parseArgs } from 'util'
-import { DEFAULT_CONFIG_PATH, loadConfig, loadSchemas } from '../src/js/cli/config.js'
+import { DEFAULT_CONFIG_PATH, loadConfig } from '../src/js/cli/config.js'
+import { loadSchemas } from '../src/js/cli/schema_module.js'
 import { readInput } from '../src/js/cli/input.js'
 import { validateRows, INVALID } from '../src/js/cli/validate.js'
 import { printReport } from '../src/js/cli/report.js'
@@ -11,11 +12,11 @@ const USAGE = `Usage: scheming <command> [options]
 
 Commands:
   validate [input]   Check config instances against their schema modules
-  emit               Write the JSON Schema for every mapped schema module
+  emit               Write the JSON Schema for every schema module
   init               Create a starter ${DEFAULT_CONFIG_PATH}
 
 Options:
-  -c, --config <path>     Mapping file (default ${DEFAULT_CONFIG_PATH})
+  -c, --config <path>     Config file (default ${DEFAULT_CONFIG_PATH})
       --allow-additional  Allow properties the schema does not declare
   -h, --help              Show this help
 
@@ -34,7 +35,7 @@ emit:
   -o, --out <dir>         Output folder (default ${DEFAULT_EMIT_DIR})
 
 init:
-      --force             Overwrite an existing mapping file
+      --force             Overwrite an existing config file
 `
 
 const toIndex = (flag, raw, min) => {
@@ -77,7 +78,7 @@ const main = async () => {
         }
         case 'emit': {
             const config = await loadConfig(opts.config)
-            const schemas = await loadSchemas(config.mappings, { allowAdditional: opts['allow-additional'] })
+            const schemas = await loadSchemas(config.schemas, { allowAdditional: opts['allow-additional'] })
             for (const f of emitSchemas(schemas, opts.out)) console.log(`Wrote ${f}`)
             return 0
         }
@@ -90,7 +91,7 @@ const main = async () => {
                 random: opts.random,
             }
             const config = await loadConfig(opts.config)
-            const schemas = await loadSchemas(config.mappings, { allowAdditional: opts['allow-additional'] })
+            const schemas = await loadSchemas(config.schemas, { allowAdditional: opts['allow-additional'] })
             if (opts.emit) for (const f of emitSchemas(schemas, opts.emit)) console.error(`Wrote ${f}`)
             const rows = readInput(rest[0] ?? config.input)
             const results = validateRows(rows, {

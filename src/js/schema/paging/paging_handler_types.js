@@ -1,14 +1,10 @@
 ///////////////////////////////////////////////////////////////////// import //
 
 import S from 'fluent-json-schema'
-
-//////////////////////////////////////////////////// allow unused properties //
-
-const ALLOW_UNUSED_PROPERTIES = false
+import { strictObject } from '../../cli/schema_module.js'
 
 ///////////////////////////////////////////// cursorContentJsonPagingHandler //
-export const cursorContentJsonPagingHandler = S.object()
-    .additionalProperties(ALLOW_UNUSED_PROPERTIES)
+export const cursorContentJsonPagingHandler = strictObject()
     .id('#CursorContent.JsonPagingHandler')
     .prop('OldType', S.string()) // todo: get rid of this
     .prop('Type',
@@ -22,8 +18,7 @@ export const cursorContentJsonPagingHandler = S.object()
 
 ////////////////////////////////////////////// cursorUrlDBQueuePagingHandler //
 
-export const cursorUrlDBQueuePagingHandler = S.object()
-    .additionalProperties(ALLOW_UNUSED_PROPERTIES)
+export const cursorUrlDBQueuePagingHandler = strictObject()
     .id('#CursorUrl.DBQueuePagingHandler')
     .prop('OldType', S.string()) // todo: get rid of this
     .prop('Type',
@@ -38,8 +33,7 @@ export const cursorUrlDBQueuePagingHandler = S.object()
 
 ///////////////////////////////////////////// cursorUrlNextLinkPagingHandler //
 
-export const cursorUrlNextLinkPagingHandler = S.object()
-    .additionalProperties(ALLOW_UNUSED_PROPERTIES)
+export const cursorUrlNextLinkPagingHandler = strictObject()
     .id('#CursorUrl.NextLinkPagingHandler')
     .prop('OldType', S.string()) // todo: get rid of this
     .prop('Type',
@@ -52,8 +46,7 @@ export const cursorUrlNextLinkPagingHandler = S.object()
 
 /////////////////////////////////////////// incrementUrlDefaultPagingHandler //
 
-export const incrementUrlDefaultPagingHandler = S.object()
-    .additionalProperties(ALLOW_UNUSED_PROPERTIES)
+export const incrementUrlDefaultPagingHandler = strictObject()
     .id('#IncrementUrl.DefaultPagingHandler')
     .prop('OldType', S.string()) // todo: get rid of this
     .prop('TargetVariable', S.string().required())
@@ -67,8 +60,7 @@ export const incrementUrlDefaultPagingHandler = S.object()
 
 /////////////////////////////////////////////// noPagingDefaultPagingHandler //
 
-export const noPagingDefaultPagingHandler = S.object()
-    .additionalProperties(ALLOW_UNUSED_PROPERTIES)
+export const noPagingDefaultPagingHandler = strictObject()
     .id('#NoPaging.DefaultPagingHandler')
     .prop('OldType', S.string()) // todo: get rid of this
     .prop('Type',

@@ -1,6 +1,7 @@
 ///////////////////////////////////////////////////////////////////// import //
 
 import S from 'fluent-json-schema'
+import { schemaModule, strictObject } from '../cli/schema_module.js'
 import {
     basicAuthenticator,
     noAuthAuthenticator,
@@ -13,10 +14,6 @@ import {
     incrementUrlDefaultPagingHandler,
     noPagingDefaultPagingHandler,
 } from './paging/paging_handler_types.js'
-
-//////////////////////////////////////////////////// allow unused properties //
-
-const ALLOW_UNUSED_PROPERTIES = false
 
 /////////////////////////////////////////////////////////////// Remote modes //
 
@@ -42,14 +39,13 @@ const httpRequestMethods = {
 
 ///////////////////////////////////////////////////////////////////// schema //
 
-export const getRestRequestSchema = () => {
-
-    const schema = S.object()
-
-        .additionalProperties(ALLOW_UNUSED_PROPERTIES)
-        .id('api_rest_request')
-        .title('API REST Request')
-        .description('REST API Data Query Config Schema')
+export default schemaModule({
+    id: 'endpoint_api_rest_request',
+    kind: 'API / Query request',
+    field: 'EndpointConfig',
+    title: 'API REST Request',
+    description: 'REST API Data Query Config Schema',
+    schema: strictObject()
         .prop(
             'AuthenticationHandlerConfig',
             S.oneOf([
@@ -98,11 +94,5 @@ export const getRestRequestSchema = () => {
         .prop('xxAuthenticationHandlerConfig', S.object().deprecated()) // todo: get rid of this
         .prop('xxPagingHandlerConfig', S.object().deprecated()) // todo: get rid of this
         .prop('xxQueryUri', S.string().deprecated()) // todo: get rid of this
-        .prop('xyzaa', S.string().deprecated()) // todo: get rid of this
-
-    return schema
-}
-
-///////////////////////////////////////////////////////////////////////////////
-
-export default getRestRequestSchema
+        .prop('xyzaa', S.string().deprecated()) // todo: get rid of this,
+})

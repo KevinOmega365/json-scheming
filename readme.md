@@ -14,8 +14,14 @@ npm install
 
 1. Export the configs in `{fields, data}` format (e.g. via `src/sql/get_endpoint_cofigs.sql`) to `data/input/`.
 2. `npx scheming validate`: see which config instances fail, with errors grouped by path.
-3. Extend the schema module named in `scheming.config.js` and re-run until it reports 0 invalid.
+3. Extend the kind's schema module in `src/js/schema/` and re-run until it reports 0 invalid.
 4. `npx scheming emit`: write the JSON Schema files for UI / API consumers.
+
+## Tests
+
+```
+npm test
+```
 
 ## Commands
 
@@ -33,11 +39,33 @@ error path, labelled with the `idFields`. `-g <index>` (repeatable) narrows this
 
 `validate` exits 1 when any instance is invalid and 2 on a usage or input error.
 
-## Mapping file
+## Config file
 
-`scheming.config.js` sets the default `input` and the `kindField` (the column that picks the schema).
-It also sets the `idFields` shown in the report, and `mappings` of `{ kind, field, schema, required }`.
-A config field with no mapping for its kind is **skipped**. A missing value is **invalid** when `required` (the default),
-otherwise **skipped**.
+`scheming.config.js` sets the default `input`, the `kindField` (the column that picks the schema module),
+the `idFields` shown in the report, and `schemas`: the directory of schema modules.
 
-Each schema module must `export default` a function `({ allowAdditional }) => fluentSchema`.
+## Schema modules
+
+Every top-level `.js` file in the `schemas` directory is a schema module; subfolders (e.g. `auth/`, `paging/`)
+hold shared pieces. A schema module covers one kind in one config field:
+
+```js
+import S from 'fluent-json-schema'
+import { schemaModule, strictObject } from '../cli/schema_module.js'
+
+export default schemaModule({
+    id: 'step_stored_procedure',     // <config field>_<kind>; names the report entry and emitted <id>.json
+    kind: 'Stored Procedure',
+    field: 'StepConfig',
+    // required: false,               // an empty config field is skipped instead of invalid
+    title: 'Step Stored Procedure',
+    description: 'Pipeline step configuration for stored procedures',
+    schema: strictObject()
+        .prop('Procedure', S.string().required()),
+})
+```
+
+Start a new kind with `schema: strictObject()` and grow it through the refinement loop (see [GLOSSARY.md](GLOSSARY.md)).
+Use `strictObject()` for nested objects too, so undeclared properties show up as error groups.
+Loading fails if two schema modules share an id or claim the same kind and config field.
+A kind with no schema module is reported as **skipped**.

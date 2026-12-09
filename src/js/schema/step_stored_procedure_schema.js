@@ -1,15 +1,11 @@
 ///////////////////////////////////////////////////////////////////// import //
 
 import S from 'fluent-json-schema'
-
-//////////////////////////////////////////////////// allow unused properties //
-
-const ALLOW_UNUSED_PROPERTIES = false
+import { schemaModule, strictObject } from '../cli/schema_module.js'
 
 ///////////////////////////////////////////////////////////// parameter type //
 
-const parameter = S.object()
-    .additionalProperties(ALLOW_UNUSED_PROPERTIES)
+const parameter = strictObject()
     .id('#StoredProcedure.Parameter')
     .prop('ParameterName', S.string().required())
     .prop('ParameterValue', S.string().required())
@@ -17,22 +13,15 @@ const parameter = S.object()
 
 ///////////////////////////////////////////////////////////////////// schema //
 
-export const getStoredProcedureStepSchema = () => {
-
-    const schema = S.object()
-
-        .additionalProperties(ALLOW_UNUSED_PROPERTIES)
-        .id('step_stored_procedure')
-        .title('Step Stored Procedure')
-        .description('Pipeline step configuration for stored procedures')
+export default schemaModule({
+    id: 'step_stored_procedure',
+    kind: 'Stored Procedure',
+    field: 'StepConfig',
+    title: 'Step Stored Procedure',
+    description: 'Pipeline step configuration for stored procedures',
+    schema: strictObject()
         .prop("Procedure", S.string().required())
         .prop("Parameters", S.array().items(parameter))
         .prop("Timeout", S.integer())
-        .prop("UseTransaction", S.boolean())
-
-    return schema
-}
-
-///////////////////////////////////////////////////////////////////////////////
-
-export default getStoredProcedureStepSchema
+        .prop("UseTransaction", S.boolean()),
+})

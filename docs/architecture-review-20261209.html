@@ -1,0 +1,306 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Architecture review for json-scheming</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script type="module">
+  import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs";
+  mermaid.initialize({ startOnLoad: true, theme: "neutral", securityLevel: "loose" });
+</script>
+<style>
+  .seam { border-style: dashed !important; }
+  .deep { background: linear-gradient(135deg, #0f172a, #1e293b); color: #e2e8f0; }
+  .lbl { font-size: .68rem; text-transform: uppercase; letter-spacing: .08em; }
+  .diag { min-height: 320px; }
+</style>
+</head>
+<body class="bg-stone-50 text-slate-900 font-sans">
+<main class="max-w-5xl mx-auto px-6 py-12 space-y-12">
+
+<header class="space-y-3">
+  <h1 class="font-serif text-4xl">json-scheming: architecture review</h1>
+  <p class="text-sm text-slate-500">2026-12-09 · scope: schema modules + validate path (recent hot spots), ahead of the 9 remaining step-type kinds</p>
+  <div class="flex flex-wrap gap-5 text-xs text-slate-600 pt-2">
+    <span class="flex items-center gap-2"><span class="inline-block w-5 h-4 border border-slate-500 bg-white"></span>module</span>
+    <span class="flex items-center gap-2"><span class="inline-block w-6 border-t-2 border-dashed border-slate-500"></span>seam</span>
+    <span class="flex items-center gap-2"><span class="inline-block w-6 border-t-2 border-red-600"></span>leakage</span>
+    <span class="flex items-center gap-2"><span class="inline-block w-5 h-4 deep"></span>deep module</span>
+  </div>
+</header>
+
+<section id="candidates" class="space-y-10">
+
+<!-- 1 -->
+<article id="c1" class="rounded-xl border border-slate-200 bg-white p-6 space-y-5 shadow-sm">
+  <h2 class="font-serif text-2xl">1. Make the schema module a real seam</h2>
+  <div class="flex gap-2 text-xs">
+    <span class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 font-semibold">Strong</span>
+    <span class="px-2 py-0.5 rounded bg-slate-100 text-slate-700">in-process</span>
+  </div>
+  <ul class="font-mono text-sm text-slate-600">
+    <li>src/js/cli/config.js:46-60 (loadSchemas)</li>
+    <li>src/js/schema/*.js (6× ALLOW_UNUSED_PROPERTIES, root .id())</li>
+    <li>src/js/cli/validate.js:19 (one shared Ajv)</li>
+    <li>scheming.config.js, readme.md</li>
+  </ul>
+  <div class="grid md:grid-cols-2 gap-4">
+    <div class="rounded-lg border border-slate-200 p-4 diag">
+      <div class="lbl text-slate-500 mb-3">Before: interface = unwritten conventions</div>
+      <div class="flex gap-6 items-end h-64">
+        <div class="flex flex-col items-center gap-1">
+          <div class="w-24 bg-red-100 border border-red-400" style="height:150px"></div>
+          <div class="lbl text-slate-500 text-center">interface</div>
+        </div>
+        <div class="flex flex-col items-center gap-1">
+          <div class="w-24 bg-slate-200 border border-slate-400" style="height:170px"></div>
+          <div class="lbl text-slate-500 text-center">implementation</div>
+        </div>
+        <ul class="text-xs text-slate-600 space-y-1 self-start">
+          <li>· export default fn</li>
+          <li>· <s>allowAdditional</s> ignored</li>
+          <li class="text-red-600">· root .id() globally unique</li>
+          <li>· name = filename</li>
+          <li>· kind/field in config</li>
+          <li>· strictness copy-pasted</li>
+        </ul>
+      </div>
+    </div>
+    <div class="rounded-lg border border-slate-200 p-4 diag">
+      <div class="lbl text-slate-500 mb-3">After: module only describes fields</div>
+      <div class="flex gap-6 items-end h-64">
+        <div class="flex flex-col items-center gap-1">
+          <div class="w-24 bg-emerald-100 border border-emerald-500" style="height:40px"></div>
+          <div class="lbl text-slate-500 text-center">interface</div>
+        </div>
+        <div class="flex flex-col items-center gap-1">
+          <div class="w-24 deep" style="height:200px"></div>
+          <div class="lbl text-slate-500 text-center">implementation</div>
+        </div>
+        <ul class="text-xs text-slate-600 space-y-1 self-start">
+          <li>· id, title, properties in</li>
+          <li>· strict object out</li>
+          <li class="text-emerald-700">· id clash caught at load</li>
+          <li>· one identity per module</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+  <p><b>Problem:</b> a schema module's real interface is six conventions; the likeliest copy-paste slip (a duplicate root id) only throws mid-run when both kinds appear in the data.</p>
+  <p><b>Solution:</b> one helper owns strictness and id rules; the loader checks ids up front; each schema module shrinks to its fields.</p>
+  <ul class="text-sm text-slate-700 list-disc pl-5">
+    <li>locality: id + strictness rules in one place</li>
+    <li>leverage: 9 new modules, ~10 lines less each</li>
+    <li>dead allowAdditional argument goes away</li>
+    <li>loader is the test surface</li>
+  </ul>
+</article>
+
+<!-- 2 -->
+<article id="c2" class="rounded-xl border border-slate-200 bg-white p-6 space-y-5 shadow-sm">
+  <h2 class="font-serif text-2xl">2. One home for handler pieces (auth, paging, tagged types)</h2>
+  <div class="flex gap-2 text-xs">
+    <span class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 font-semibold">Strong</span>
+    <span class="px-2 py-0.5 rounded bg-slate-100 text-slate-700">in-process</span>
+  </div>
+  <ul class="font-mono text-sm text-slate-600">
+    <li>src/js/schema/endpoint_api_file_request_schema.js:11-47, 109-118</li>
+    <li>src/js/schema/auth/authenticator_types.js</li>
+    <li>src/js/schema/paging/paging_handler_types.js:70-79</li>
+  </ul>
+  <div class="grid md:grid-cols-2 gap-4">
+    <div class="rounded-lg border border-slate-200 p-4 diag">
+      <div class="lbl text-slate-500 mb-2">Before: copies drifting</div>
+      <pre class="mermaid">
+flowchart TB
+  REST[api_rest_request] --> AUTH[auth/authenticator_types]
+  REST --> PAGE[paging/paging_handler_types]
+  FILE[api_file_request] --> FA["own BasicAuth + OAuth2 copy<br/>(no NoAuth, no titles)"]
+  FILE --> FP["own #NoPagingHandler<br/>vs #NoPaging.DefaultPagingHandler"]
+  classDef leak stroke:#dc2626,stroke-width:2px,fill:#fef2f2;
+  class FA,FP leak
+      </pre>
+    </div>
+    <div class="rounded-lg border border-slate-200 p-4 diag">
+      <div class="lbl text-slate-500 mb-2">After: shared handler modules</div>
+      <pre class="mermaid">
+flowchart TB
+  REST[api_rest_request] --> AUTH
+  FILE[api_file_request] --> AUTH
+  REST --> PAGE
+  FILE --> PAGE
+  NEXT["…9 new kinds"] -.-> TAG
+  AUTH[auth handlers] --> TAG["tagged-handler helper<br/>Type const + strict object"]
+  PAGE[paging handlers] --> TAG
+  classDef deep fill:#0f172a,color:#e2e8f0,stroke:#0f172a;
+  class TAG deep
+      </pre>
+    </div>
+  </div>
+  <p><b>Problem:</b> the file-request schema module carries its own auth and paging copies, which already emit different ids from the shared ones; the tagged-type pattern repeats 13×.</p>
+  <p><b>Solution:</b> point file-request at the shared auth/ and paging/ modules, add a "handler tagged by Type" helper, settle one sub-schema id naming rule.</p>
+  <ul class="text-sm text-slate-700 list-disc pl-5">
+    <li>locality: backend handler change, one edit</li>
+    <li>leverage: helper serves every handler union</li>
+    <li>emitted JSON Schemas agree</li>
+  </ul>
+</article>
+
+<!-- 3 -->
+<article id="c3" class="rounded-xl border border-slate-200 bg-white p-6 space-y-5 shadow-sm">
+  <h2 class="font-serif text-2xl">3. Pull the validate pipeline out of the CLI switch</h2>
+  <div class="flex gap-2 text-xs">
+    <span class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 font-semibold">Strong</span>
+    <span class="px-2 py-0.5 rounded bg-slate-100 text-slate-700">local-substitutable</span>
+  </div>
+  <ul class="font-mono text-sm text-slate-600">
+    <li>bin/scheming.js:78-104</li>
+    <li>src/js/cli/report.js:77-123 (printReport)</li>
+    <li>src/js/cli/validate.js:18 (schemaPath as cache key)</li>
+  </ul>
+  <div class="grid md:grid-cols-2 gap-4">
+    <div class="rounded-lg border border-slate-200 p-4 diag">
+      <div class="lbl text-slate-500 mb-3">Before: cross-section of one validate run</div>
+      <div class="space-y-1.5">
+        <div class="h-9 border-l-4 border-slate-400 bg-slate-50 px-3 flex items-center text-xs">bin: parse argv</div>
+        <div class="h-9 border-l-4 border-slate-400 bg-slate-50 px-3 flex items-center text-xs">bin: load config + schemas (repeated 79-80, 92-93)</div>
+        <div class="h-9 border-l-4 border-slate-400 bg-slate-50 px-3 flex items-center text-xs">bin: read input from fs</div>
+        <div class="h-9 border-l-4 border-slate-400 bg-slate-50 px-3 flex items-center text-xs">validateRows (almost pure)</div>
+        <div class="h-9 border-l-4 border-red-500 bg-red-50 px-3 flex items-center text-xs">printReport: summarise + group + Math.random + console.*</div>
+        <div class="h-9 border-l-4 border-red-500 bg-red-50 px-3 flex items-center text-xs">bin: process.exitCode</div>
+      </div>
+    </div>
+    <div class="rounded-lg border border-slate-200 p-4 diag">
+      <div class="lbl text-slate-500 mb-3">After</div>
+      <div class="space-y-1.5">
+        <div class="h-9 border-l-4 border-slate-400 bg-slate-50 px-3 flex items-center text-xs">bin: argv → options, render, exit</div>
+        <div class="border-t-2 border-dashed border-slate-400 my-2"></div>
+        <div class="deep rounded px-3 py-4 text-xs space-y-1" style="min-height:170px">
+          <div class="lbl text-slate-300">validate pipeline: options + rows → report data + status</div>
+          <div class="text-slate-400 pl-2">validate · error groups · error examples (seeded) · coverage summary</div>
+        </div>
+        <div class="h-9 border-l-4 border-slate-400 bg-slate-50 px-3 flex items-center text-xs">renderers: table | json</div>
+      </div>
+    </div>
+  </div>
+  <p><b>Problem:</b> "validate these rows against these schemas and give me the report" can't run without argv, console and process.exitCode, so nothing is testable.</p>
+  <p><b>Solution:</b> one function from options + rows to report data and exit status; rendering split from building; bin only adapts.</p>
+  <ul class="text-sm text-slate-700 list-disc pl-5">
+    <li>tests hit one interface, in-memory rows</li>
+    <li>error groups, examples, exit codes testable</li>
+    <li>--random becomes seedable</li>
+    <li>cache key stops leaking file paths</li>
+  </ul>
+</article>
+
+<!-- 4 -->
+<article id="c4" class="rounded-xl border border-slate-200 bg-white p-6 space-y-5 shadow-sm">
+  <h2 class="font-serif text-2xl">4. Give each schema module one identity</h2>
+  <div class="flex gap-2 text-xs">
+    <span class="px-2 py-0.5 rounded bg-amber-100 text-amber-800 font-semibold">Worth exploring</span>
+    <span class="px-2 py-0.5 rounded bg-slate-100 text-slate-700">in-process</span>
+  </div>
+  <ul class="font-mono text-sm text-slate-600">
+    <li>src/js/cli/config.js:33 (name = basename)</li>
+    <li>src/js/cli/emit.js:10-14 (silent skip)</li>
+    <li>src/js/cli/report.js:15 (groups keyed on name)</li>
+  </ul>
+  <div class="grid md:grid-cols-2 gap-4">
+    <div class="rounded-lg border border-slate-200 p-4 diag">
+      <div class="lbl text-slate-500 mb-2">Before: three identities</div>
+      <pre class="mermaid">
+flowchart LR
+  M[schema module] --> F[file basename]
+  M --> I[root .id]
+  M --> P[file path]
+  F --> E[emit filename]
+  F --> G[error group key]
+  I --> A[Ajv key]
+  P --> C[load cache]
+  linkStyle 3,4 stroke:#dc2626,stroke-width:2px;
+      </pre>
+    </div>
+    <div class="rounded-lg border border-slate-200 p-4 diag">
+      <div class="lbl text-slate-500 mb-2">After: one, checked once</div>
+      <pre class="mermaid">
+flowchart LR
+  M[schema module] --> I["identity<br/>(checked unique at load)"]
+  I --> E[emit filename]
+  I --> G[error group key]
+  I --> A[Ajv key]
+  classDef deep fill:#0f172a,color:#e2e8f0,stroke:#0f172a;
+  class I deep
+      </pre>
+    </div>
+  </div>
+  <p><b>Problem:</b> two schema modules with the same filename in different folders: emit silently drops one, and their error groups merge.</p>
+  <p><b>Solution:</b> the root id from candidate 1 becomes the only identity, used for emit, report and Ajv.</p>
+  <ul class="text-sm text-slate-700 list-disc pl-5">
+    <li>folds into candidate 1 cheaply</li>
+    <li>no silent schema loss</li>
+  </ul>
+</article>
+
+<!-- 5 -->
+<article id="c5" class="rounded-xl border border-slate-200 bg-white p-6 space-y-5 shadow-sm">
+  <h2 class="font-serif text-2xl">5. Discriminate handler unions by Type</h2>
+  <div class="flex gap-2 text-xs">
+    <span class="px-2 py-0.5 rounded bg-slate-200 text-slate-700 font-semibold">Speculative</span>
+    <span class="px-2 py-0.5 rounded bg-slate-100 text-slate-700">in-process</span>
+  </div>
+  <ul class="font-mono text-sm text-slate-600">
+    <li>src/js/schema/auth/authenticator_types.js (S.oneOf)</li>
+    <li>src/js/schema/paging/paging_handler_types.js</li>
+  </ul>
+  <div class="grid md:grid-cols-2 gap-4">
+    <div class="rounded-lg border border-slate-200 p-4 diag">
+      <div class="lbl text-slate-500 mb-3">Before: 1 bad AuthenticationHandlerConfig</div>
+      <div class="grid grid-cols-4 gap-2">
+        <div class="h-12 bg-red-100 border border-red-400 text-[10px] p-1">oneOf</div>
+        <div class="h-12 bg-red-50 border border-red-300 text-[10px] p-1">Basic.Type</div>
+        <div class="h-12 bg-red-50 border border-red-300 text-[10px] p-1">Basic.prop</div>
+        <div class="h-12 bg-red-50 border border-red-300 text-[10px] p-1">NoAuth.Type</div>
+        <div class="h-12 bg-red-50 border border-red-300 text-[10px] p-1">NoAuth.prop</div>
+        <div class="h-12 bg-red-50 border border-red-300 text-[10px] p-1">OAuth2.Type</div>
+        <div class="h-12 bg-red-50 border border-red-300 text-[10px] p-1">OAuth2.prop</div>
+      </div>
+      <p class="text-xs text-slate-500 mt-3">7 error groups, 1 real problem</p>
+    </div>
+    <div class="rounded-lg border border-slate-200 p-4 diag">
+      <div class="lbl text-slate-500 mb-3">After: branch chosen by Type</div>
+      <div class="h-12 w-1/2 bg-emerald-50 border border-emerald-500 text-[10px] p-1">OAuth2.prop</div>
+      <p class="text-xs text-slate-500 mt-3">1 error group, points at the real field</p>
+    </div>
+  </div>
+  <p><b>Problem:</b> oneOf over tagged handlers multiplies error groups, which is the unit the refinement loop reads.</p>
+  <p><b>Solution:</b> the tagged-handler helper from candidate 2 emits if/then or an Ajv discriminator instead of bare oneOf.</p>
+  <ul class="text-sm text-slate-700 list-disc pl-5">
+    <li>error groups show the real gap</li>
+    <li>change lives inside one helper</li>
+  </ul>
+</article>
+
+<div class="rounded-lg border border-slate-200 bg-white p-5 text-sm text-slate-600">
+  <div class="lbl text-slate-500 mb-2">Smaller notes</div>
+  <ul class="list-disc pl-5 space-y-1">
+    <li><code>-k</code> with a mistyped kind silently matches nothing (validate.js:29)</li>
+    <li><code>init</code> template's idFields (QuerySystem/QueryName) don't match the real config (StepRef)</li>
+    <li><code>--format json</code> drops the <code>value</code> key of an error example whose value is undefined</li>
+    <li>util/zip_data_fields_json.js is shallow (13 lines, one caller); fails the deletion test only weakly</li>
+    <li>No tests anywhere; current data: 892 valid / 0 invalid / 215 skipped</li>
+  </ul>
+</div>
+
+</section>
+
+<section id="top-recommendation">
+  <a href="#c1" class="block rounded-xl deep p-8 space-y-2 hover:opacity-95">
+    <div class="lbl text-emerald-300">Top recommendation</div>
+    <h2 class="font-serif text-3xl">1. Make the schema module a real seam</h2>
+    <p class="text-slate-300">You're about to write 9 more schema modules. Deepen the seam first so each one is just its fields and a duplicate id fails at load time, not halfway through a run. Candidates 2, 4 and 5 then have somewhere to go.</p>
+  </a>
+</section>
+
+</main>
+</body>
+</html>

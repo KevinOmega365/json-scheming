@@ -1,15 +1,11 @@
 ///////////////////////////////////////////////////////////////////// import //
 
 import S from 'fluent-json-schema'
-
-//////////////////////////////////////////////////// allow unused properties //
-
-const ALLOW_UNUSED_PROPERTIES = false
+import { strictObject } from '../../cli/schema_module.js'
 
 ///////////////////////////////////////////////////////// basicAuthenticator //
 
-export const basicAuthenticator = S.object()
-.additionalProperties(ALLOW_UNUSED_PROPERTIES)
+export const basicAuthenticator = strictObject()
 .id('#BasicAuthenticator')
 .title('Basic Auth')
 .prop('Type',
@@ -19,8 +15,7 @@ export const basicAuthenticator = S.object()
     .required()
 )
 .prop('Parameters',
-    S.object()
-    .additionalProperties(ALLOW_UNUSED_PROPERTIES)
+    strictObject()
     .required()
     .prop('username', S.string().required())
     .prop('password', S.string().required())
@@ -28,8 +23,7 @@ export const basicAuthenticator = S.object()
 
 //////////////////////////////////////////////////////// noAuthAuthenticator //
 
-export const noAuthAuthenticator = S.object()
-    .additionalProperties(ALLOW_UNUSED_PROPERTIES)
+export const noAuthAuthenticator = strictObject()
     .id('#NoAuthAuthenticator')
     .title("No Auth")
     .prop('Type',
@@ -41,8 +35,7 @@ export const noAuthAuthenticator = S.object()
 
 /////////////////////////////////////// oauth2ClientCredentialsAuthenticator //
 
-export const oauth2ClientCredentialsAuthenticator = S.object()
-    .additionalProperties(ALLOW_UNUSED_PROPERTIES)
+export const oauth2ClientCredentialsAuthenticator = strictObject()
     .id('#OAUTH2ClientCredentialsAuthenticator')
     .title('OAuth 2 Client')
     .prop('Type',
@@ -54,8 +47,7 @@ export const oauth2ClientCredentialsAuthenticator = S.object()
     .prop('TokenUri', S.string().required())
     .prop('TokenRequestTimeout', S.integer().required())
     .prop('TokenRequestParameters',
-        S.object()
-            .additionalProperties(ALLOW_UNUSED_PROPERTIES)
+        strictObject()
             .required()
             .prop('grant_type', S.string().required())
             .prop('Client_ID', S.string().required())

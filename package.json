@@ -5,7 +5,8 @@
   "main": "bin/scheming.js",
   "scripts": {
     "validate": "node bin/scheming.js validate",
-    "emit": "node bin/scheming.js emit"
+    "emit": "node bin/scheming.js emit",
+    "test": "node --test test/"
   },
   "keywords": [],
   "author": "",

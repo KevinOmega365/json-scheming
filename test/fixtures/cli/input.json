@@ -1,0 +1,9 @@
+{
+    "fields": [ { "name": "StepRef" }, { "name": "StepType" }, { "name": "StepConfig" }, { "name": "EndpointConfig" } ],
+    "data": [
+        [ "ok",      "Stored",  "{\"Procedure\": \"p\"}",             null ],
+        [ "extra",   "Stored",  "{\"Procedure\": \"p\", \"Extra\": 1}", null ],
+        [ "custom",  "Custom",  "{}",                                  "" ],
+        [ "unknown", "Mystery", "{}",                                  null ]
+    ]
+}

@@ -11,16 +11,16 @@ export const VALUE = Symbol('value')
 const isAbsent = v => v === null || v === undefined || v === ''
 
 /**
- * Check every config instance in every row against the mappings for its kind.
+ * Check every config instance in every row against the schema modules for its kind.
  * Returns one result per (row, mapped field), plus one skipped result for rows
- * whose kind has no mapping at all.
+ * whose kind has no schema module at all.
  */
 export const validateRows = (rows, { kindField, idFields, schemas, kinds }) => {
     const ajv = new Ajv({ allErrors: true, strict: false })
     const compiled = new Map()
     const validatorFor = (m) => {
-        if (!compiled.has(m.schemaPath)) compiled.set(m.schemaPath, ajv.compile(m.jsonSchema))
-        return compiled.get(m.schemaPath)
+        if (!compiled.has(m.id)) compiled.set(m.id, ajv.compile(m.jsonSchema))
+        return compiled.get(m.id)
     }
 
     const results = []
@@ -33,12 +33,12 @@ export const validateRows = (rows, { kindField, idFields, schemas, kinds }) => {
         const forKind = schemas.filter(m => m.kind === kind)
 
         if (forKind.length === 0) {
-            results.push({ ...base, field: null, schema: null, status: SKIPPED, reason: 'no mapping for kind', errors: [] })
+            results.push({ ...base, field: null, schema: null, status: SKIPPED, reason: 'no schema module for kind', errors: [] })
             continue
         }
 
         for (const m of forKind) {
-            const r = { ...base, field: m.field, schema: m.name }
+            const r = { ...base, field: m.field, schema: m.id }
             const raw = row[m.field]
 
             if (isAbsent(raw)) {
