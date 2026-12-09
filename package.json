@@ -6,7 +6,8 @@
   "scripts": {
     "validate": "node bin/scheming.js validate",
     "emit": "node bin/scheming.js emit",
-    "test": "node --test test/"
+    "test": "node --test test/",
+    "prepare": "husky"
   },
   "keywords": [],
   "author": "",
@@ -19,5 +20,8 @@
   "type": "module",
   "bin": {
     "scheming": "./bin/scheming.js"
+  },
+  "devDependencies": {
+    "husky": "^9.1.7"
   }
 }
