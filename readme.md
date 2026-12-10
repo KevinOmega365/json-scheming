@@ -13,9 +13,9 @@ npm install
 ## Workflow
 
 1. Export the configs in `{fields, data}` format (e.g. via `src/sql/get_endpoint_cofigs.sql`) to `data/input/`.
-2. `npx scheming validate`: see which config instances fail, with errors grouped by path.
+2. `npm run validate`: see which config instances fail, with errors grouped by path.
 3. Extend the kind's schema module in `src/js/schema/` and re-run until it reports 0 invalid.
-4. `npx scheming emit`: write the JSON Schema files for UI / API consumers.
+4. `npm run emit`: write the JSON Schema files for UI / API consumers.
 
 ## Tests
 
@@ -30,6 +30,17 @@ scheming validate [input] [-f table|json] [-k <kind>]... [--only-invalid] [--emi
                   [-e <n>] [-g <index>]... [--whole] [--random]
 scheming emit [-o <dir>] [--allow-additional]
 scheming init [--force]
+```
+
+Run them from the repo with `npm run validate` / `npm run emit`, or `node bin/scheming.js <command>` (needed for `init`,
+which has no npm script). `npx scheming` does not work inside this repo: npm does not link a package's own `bin`, so
+`npx` looks for a `scheming` package on the registry instead. Run `npm link` once if you want a global `scheming` command.
+
+Put `--` before any flags with `npm run`, or npm takes them as its own options (`-f` becomes npm's `--force`):
+
+```
+npm run validate -- -k "Stored Procedure" --only-invalid
+npm run emit -- -o out/
 ```
 
 All commands take `-c, --config <path>` (default `./scheming.config.js`).
