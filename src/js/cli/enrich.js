@@ -21,11 +21,24 @@ const URL_IN_TEXT = /\b([a-z][a-z0-9+.-]*:\/\/)([^\s/?#"'<>]*)([^\s?#"'<>]*)(\?[
 const EMAIL = /[\w.+-]+@[\w-]+(\.[\w-]+)+/g
 const ID_SEGMENT = /^(\d{4,}|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i
 
+/** The replacement in the case of the matched text: lower, UPPER, or as written. */
+const inCaseOf = (match, replacement) =>
+    match === match.toLowerCase() ? replacement.toLowerCase()
+    : match === match.toUpperCase() && /[A-Z]/.test(match) ? replacement.toUpperCase()
+    : replacement
+
 /**
  * Anonymise a string for use as an example: URL hosts (and any credentials) become example.com,
  * query values …, ID-like path segments {id}; e-mail addresses become user@example.com, and GUIDs zeros.
+ * Then each [pattern, replacement] of `names` (the config's `anonymize`, for customer and project names)
+ * replaces its matches, in their case. Patterns need the g flag.
  */
-export const anonymize = (text) => text
+export const anonymize = (text, names = []) => names.reduce(
+    (t, [pattern, replacement]) => t.replace(pattern, m => inCaseOf(m, replacement)),
+    anonymizeKnownForms(text),
+)
+
+const anonymizeKnownForms = (text) => text
     .replace(URL_IN_TEXT, (_, scheme, _host, pathPart, query = '', hash = '') => {
         const p = pathPart.split('/').map(seg => ID_SEGMENT.test(seg) ? '{id}' : seg).join('/')
         const q = query && '?' + query.slice(1).split('&').map(pair => pair.includes('=') ? `${pair.split('=')[0]}=…` : pair).join('&')
@@ -93,7 +106,7 @@ const docFile = (doc) => (doc.shared ? `shared/${doc.shared}.md` : `${doc.module
  * `instances` maps a schema module id to its valid config instances.
  * Returns [{ file, title, created, added: [{ path, examples }] }] in schema module order.
  */
-export const scaffold = ({ schemas, sharedIds, enrichment, instances }) => {
+export const scaffold = ({ schemas, sharedIds, enrichment, instances, names = [] }) => {
     const isVariant = matcher()
     const docs = new Map()
     for (const m of schemas) {
@@ -107,21 +120,21 @@ export const scaffold = ({ schemas, sharedIds, enrichment, instances }) => {
             const d = docs.get(file)
             if (d.have.has(p)) continue
             if (!d.entries.has(p)) d.entries.set(p, { path: p, examples: [] })
-            harvest(d.entries.get(p), node, steps, instances.get(m.id) ?? [], isVariant)
+            harvest(d.entries.get(p), node, steps, instances.get(m.id) ?? [], isVariant, names)
         }
     }
     return [...docs.values()].map(({ file, title, created, entries }) => ({ file, title, created, added: [...entries.values()] }))
 }
 
 /** Add up to MAX_EXAMPLES distinct anonymised scalar values from the instances to the entry. */
-const harvest = (entry, node, steps, instances, isVariant) => {
+const harvest = (entry, node, steps, instances, isVariant, names) => {
     if (node.const !== undefined || steps.some(s => s.prop !== undefined && SECRET.test(s.prop))) return
     const seen = new Set(entry.examples.map(v => JSON.stringify(v)))
     for (const instance of instances) {
         for (const raw of valuesAt(instance, steps, isVariant)) {
             if (entry.examples.length >= MAX_EXAMPLES) return
             if (!['string', 'number', 'boolean'].includes(typeof raw)) continue
-            const value = typeof raw === 'string' ? anonymize(raw) : raw
+            const value = typeof raw === 'string' ? anonymize(raw, names) : raw
             const key = JSON.stringify(value)
             if (key.length > MAX_EXAMPLE_LENGTH || seen.has(key)) continue
             seen.add(key)
@@ -173,10 +186,10 @@ export const enrichmentReport = (enrichment) => [
 }))
 
 /** Run enrich: scaffold, write, and report. Problems with existing documents are warnings here. */
-export const runEnrich = ({ schemas, sharedIds, dir, instances, log = console.log, warn = console.error }) => {
+export const runEnrich = ({ schemas, sharedIds, dir, instances, names = [], log = console.log, warn = console.error }) => {
     const before = loadEnrichment(dir)
     for (const problem of checkEnrichment(schemas, before, { sharedIds })) warn(`Warning: ${problem}`)
-    for (const d of writeScaffold(dir, scaffold({ schemas, sharedIds, enrichment: before, instances }))) {
+    for (const d of writeScaffold(dir, scaffold({ schemas, sharedIds, enrichment: before, instances, names }))) {
         log(`${d.created ? 'Created' : 'Added to'} ${d.path}: ${d.added.length} draft ${d.added.length === 1 ? 'entry' : 'entries'}`)
     }
     const report = enrichmentReport(loadEnrichment(dir))

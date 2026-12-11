@@ -125,7 +125,7 @@ const main = async () => {
                 if (!instances.has(r.schema)) instances.set(r.schema, [])
                 instances.get(r.schema).push(r[INSTANCE])
             }
-            runEnrich({ schemas, sharedIds: await loadSharedIds(config.schemas), dir: config.enrichment, instances })
+            runEnrich({ schemas, sharedIds: await loadSharedIds(config.schemas), dir: config.enrichment, instances, names: config.anonymize })
             return 0
         }
         case 'validate': {

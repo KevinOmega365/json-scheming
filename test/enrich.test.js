@@ -23,6 +23,31 @@ for (const [what, input, expected] of [
     })
 }
 
+const added = (result, file) => result.find(d => d.file === file)?.added.map(e => [e.path, e.examples])
+
+const NAMES = [
+    [/aker[\s_-]?bp/gi, 'GloboCorp'],
+    [/(?<![a-z])nov(?![a-z])/gi, 'Acme'],
+    [/(?<=\/)VAL(?=\/)/g, 'OLY'],
+]
+
+for (const [what, input, expected] of [
+    ['a name inside an identifier, in its case', 'G:\\SFTP\\AkerBP\\MIPS and dts_akerbp_temp and AKER_BP', 'G:\\SFTP\\GloboCorp\\MIPS and dts_globocorp_temp and GLOBOCORP'],
+    ['a name in the path of a URL', 'https://acme.no/akerbpprim/p6ws/', 'https://example.com/globocorpprim/p6ws/'],
+    ['a name only where its rule allows', 'NOV_CMS in November', 'ACME_CMS in November'],
+    ['a code only as a path segment', 'objects/VAL/tags and CHECKSHEET_VAL_D', 'objects/OLY/tags and CHECKSHEET_VAL_D'],
+]) {
+    test(`anonymize with names replaces ${what}`, () => {
+        assert.equal(anonymize(input, NAMES), expected)
+    })
+}
+
+test('scaffold anonymises names in examples', () => {
+    const m = schemaModule({ id: 'step_x', kind: 'X', field: 'StepConfig', title: 'X', description: 'X', schema: strictObject().prop('Folder', S.string()) })
+    const result = scaffold({ schemas: [m], sharedIds: new Set(), enrichment: NO_ENRICHMENT, instances: new Map([['step_x', [{ Folder: 'G:/SFTP/akerbp' }]]]), names: NAMES })
+    assert.deepEqual(added(result, 'step_x.md'), [['(root)', []], ['Folder', ['G:/SFTP/globocorp']]])
+})
+
 const handler = strictObject().id('#Shared.Handler').title('Shared Handler').prop('Size', S.integer())
 
 const stored = schemaModule({
@@ -52,8 +77,6 @@ const instances = new Map([['step_stored', [
 ]]])
 
 const sharedIds = new Set(['#Shared.Handler'])
-
-const added = (result, file) => result.find(d => d.file === file)?.added.map(e => [e.path, e.examples])
 
 test('scaffold adds an entry for every path without one, with up to 3 distinct anonymised examples', () => {
     const result = scaffold({ schemas: [stored], sharedIds, enrichment: NO_ENRICHMENT, instances })

@@ -64,7 +64,8 @@ error path, labelled with the `idFields`. `-g <index>` (repeatable) narrows this
 
 `scheming.config.js` sets the default `input`, the `kindField` (the column that picks the schema module),
 the `idFields` shown in the report, `schemas`: the directory of schema modules, and `enrichment` (optional): the
-directory of enrichment documents, which `emit` and `docs` merge in and `enrich` writes to.
+directory of enrichment documents, which `emit` and `docs` merge in and `enrich` writes to, and `anonymize` (optional):
+the `[/pattern/g, 'replacement']` rules for names `enrich` must not copy into examples.
 
 ## Schema modules
 
@@ -130,4 +131,6 @@ Examples:
 `enrich` never changes an existing entry. Its examples come from the valid config instances: at most 3 distinct scalar values,
 anonymised (URL hosts become `example.com`, query values `…`, ID-like path segments `{id}`, e-mail addresses and GUIDs
 replaced), with none for consts or under property names that look secret (`pass`, `secret`, `token`, `key`, `credential`,
-`auth`). Anonymising does not remove customer or project names in other values: check the examples before committing.
+`auth`). The config's `anonymize` rules then replace customer, contractor and field names, e.g. Aker BP with GloboCorp,
+in the case they were written. A name missing from those rules passes through: check new examples before committing, and add
+a rule rather than editing the example.

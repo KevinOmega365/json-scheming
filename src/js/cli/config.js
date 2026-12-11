@@ -19,11 +19,18 @@ export const loadConfig = async (configPath = DEFAULT_CONFIG_PATH) => {
     if (!raw?.kindField) throw new Error(`${configPath}: "kindField" is required`)
     if (!raw.schemas) throw new Error(`${configPath}: "schemas" (the schema module directory) is required`)
 
+    const anonymize = raw.anonymize ?? []
+    const isRule = r => Array.isArray(r) && r.length === 2 && r[0] instanceof RegExp && r[0].global && typeof r[1] === 'string'
+    if (!Array.isArray(anonymize) || !anonymize.every(isRule)) {
+        throw new Error(`${configPath}: "anonymize" must be a list of [/pattern/g, 'replacement'] pairs`)
+    }
+
     return {
         input: raw.input && path.resolve(baseDir, raw.input),
         kindField: raw.kindField,
         idFields: raw.idFields ?? [],
         schemas: path.resolve(baseDir, raw.schemas),
         enrichment: raw.enrichment && path.resolve(baseDir, raw.enrichment),
+        anonymize,
     }
 }
