@@ -15,11 +15,15 @@ npm install
 1. Export the configs in `{fields, data}` format (e.g. via `src/sql/get_endpoint_cofigs.sql`) to `data/input/`.
 2. `npm run validate`: see which config instances fail, with errors grouped by path.
 3. Extend the kind's schema module in `src/js/schema/` and re-run until it reports 0 invalid.
-4. `npx scheming emit`: write the JSON Schema files for UI / API consumers.
-5. `npm run docs`: write the schema documentation for the same consumers, as Markdown: a `README.md` index,
+4. Enrichment: `npm run enrich` adds a draft entry, with examples from the config instances, to the kind's
+   enrichment document in `src/enrichment/` for every property path that has none, and reports what is left to describe.
+   Write the descriptions, have someone who knows the kind review them, and set each reviewed entry's `Status: reviewed`.
+   See [Enrichment](#enrichment).
+5. `npm run emit`: write the JSON Schema files for UI / API consumers, with the reviewed enrichment merged in.
+6. `npm run docs`: write the schema documentation for the same consumers, as Markdown: a `README.md` index,
    and per schema module an `<id>.md` page with the pages of its nested objects in an `<id>/` folder. Each run
    replaces those files and leaves the rest of the output folder alone. Deprecated properties are left out;
-   `--include-deprecated` keeps them, marked as deprecated.
+   `--include-deprecated` keeps them, marked as deprecated. `--include-drafts` (on `emit` too) also merges draft entries.
 
 ## Tests
 
@@ -32,12 +36,13 @@ npm test
 ```
 scheming validate [input] [-f table|json] [-k <kind>]... [--only-invalid] [--emit <dir>] [--allow-additional]
                   [-e <n>] [-g <index>]... [--whole] [--random]
-scheming emit [-o <dir>] [--allow-additional]
-scheming docs [-o <dir>] [--allow-additional] [--include-deprecated]
+scheming emit [-o <dir>] [--allow-additional] [--include-drafts]
+scheming docs [-o <dir>] [--allow-additional] [--include-deprecated] [--include-drafts]
+scheming enrich [input]
 scheming init [--force]
 ```
 
-Run them from the repo with `npm run validate` / `npm run emit` / `npm run docs`, or `node bin/scheming.js <command>` (needed for `init`,
+Run them from the repo with `npm run validate` / `emit` / `docs` / `enrich`, or `node bin/scheming.js <command>` (needed for `init`,
 which has no npm script). `npx scheming` does not work inside this repo: npm does not link a package's own `bin`, so
 `npx` looks for a `scheming` package on the registry instead. Run `npm link` once if you want a global `scheming` command.
 
@@ -58,7 +63,8 @@ error path, labelled with the `idFields`. `-g <index>` (repeatable) narrows this
 ## Config file
 
 `scheming.config.js` sets the default `input`, the `kindField` (the column that picks the schema module),
-the `idFields` shown in the report, and `schemas`: the directory of schema modules.
+the `idFields` shown in the report, `schemas`: the directory of schema modules, and `enrichment` (optional): the
+directory of enrichment documents, which `emit` and `docs` merge in and `enrich` writes to.
 
 ## Schema modules
 
@@ -82,6 +88,46 @@ export default schemaModule({
 ```
 
 Start a new kind with `schema: strictObject()` and grow it through the refinement loop (see [GLOSSARY.md](GLOSSARY.md)).
-Use `strictObject()` for nested objects too, so undeclared properties show up as error groups.
+Use `strictObject()` for nested objects too, so undeclared properties show up as error groups. Give every object
+schema (nested objects, array items, maps, variants) a `.title()` on its own builder: a test requires it.
 Loading fails if two schema modules share an id or claim the same kind and config field.
 A kind with no schema module is reported as **skipped**, and so is each filled config field with no schema module for its kind, so the skipped list is the complete to-do list.
+
+## Enrichment
+
+Once a kind has coverage, its schema says what a config instance may contain but not what it means. Enrichment adds that
+meaning (descriptions, examples, labels) in an **enrichment document** per schema module, `src/enrichment/<id>.md`,
+which domain experts can read and review without touching code ([ADR 0002](docs/adr/0002-enrichment-lives-in-its-own-document.md)).
+Shared subschemas (every `$id` exported from a subfolder of the schema directory, e.g. the authenticators) have their own
+document, `src/enrichment/shared/<$id without #>.md`, applied wherever they are used.
+
+```md
+# Step Stored Procedure (step_stored_procedure)
+
+Free text before the first entry: notes for reviewers.
+
+## `Parameters[].ParameterName`
+
+Status: reviewed
+Title: Parameter name
+Comment: For maintainers only: emitted as $comment.
+
+Name of the procedure parameter, without the leading `@`. Any Markdown, several paragraphs.
+
+Examples:
+- `"ClearLog"`
+```
+
+- The heading is a property path in backticks: `(root)`, `Name`, `A.B`, `A[]` for array items, `A<Variant title>` for a
+  `oneOf`/`anyOf` variant.
+- `Status:` is `draft` or `reviewed` and is required. `Title:` and `Comment:` are optional, and so are the description and
+  the `Examples:` list, one JSON value in backticks per line, which must come last.
+- `emit` and `docs` merge only reviewed entries unless given `--include-drafts`. An entry for a path that no longer exists,
+  or one that belongs in a shared document, fails them, and a test, so the documents cannot drift from the schema modules.
+- What stays in the schema module: `deprecated`, `default` (only where the backend really applies it) and the titles of
+  object schemas. Put the replacement of a deprecated property in its entry's description.
+
+`enrich` never changes an existing entry. Its examples come from the valid config instances: at most 3 distinct scalar values,
+anonymised (URL hosts become `example.com`, query values `…`, ID-like path segments `{id}`, e-mail addresses and GUIDs
+replaced), with none for consts or under property names that look secret (`pass`, `secret`, `token`, `key`, `credential`,
+`auth`). Anonymising does not remove customer or project names in other values: check the examples before committing.
