@@ -2,10 +2,12 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import path from 'path'
 
-import { loadSchemas } from '../src/js/cli/schema_module.js'
+import { loadSchemas, loadSharedIds } from '../src/js/cli/schema_module.js'
+import { loadEnrichment, checkEnrichment } from '../src/js/cli/enrichment.js'
 
 // The real schema modules, as the CLI loads them (scheming.config.js → schemas).
 const SCHEMA_DIR = path.resolve('src/js/schema')
+const ENRICHMENT_DIR = path.resolve('src/enrichment')
 
 const ID_PREFIX = { EndpointConfig: 'endpoint_', StepConfig: 'step_' }
 
@@ -72,4 +74,10 @@ test('every object schema in a real schema module has a title', () => {
             .filter(([, node]) => node.type === 'object' && !node.title)
             .map(([at]) => `${path.basename(file)}#${at || '/'}`))
     assert.deepEqual(offenders, [])
+})
+
+test('every real enrichment document parses and matches its schema module or shared subschema', async () => {
+    // Loading throws on a malformed document; checking lists orphan documents and entries.
+    const problems = checkEnrichment(modules, loadEnrichment(ENRICHMENT_DIR), { sharedIds: await loadSharedIds(SCHEMA_DIR) })
+    assert.deepEqual(problems, [])
 })

@@ -3,4 +3,5 @@ export default {
     kindField: 'StepType',
     idFields: ['StepRef'],
     schemas: './schemas',
+    enrichment: './enrichment',
 }

@@ -5,7 +5,7 @@ import path from 'path'
 import { pathToFileURL } from 'url'
 import Ajv from 'ajv'
 
-import { loadSchemas } from '../src/js/cli/schema_module.js'
+import { loadSchemas, loadSharedIds } from '../src/js/cli/schema_module.js'
 
 const HELPER = pathToFileURL(path.resolve('src/js/cli/schema_module.js')).href
 
@@ -151,4 +151,21 @@ test('a schema module carries its id, title and description on the root, not on 
     assert.equal(loaded.jsonSchema.title, 'Test')
     assert.equal(loaded.jsonSchema.description, 'Test schema module')
     assert.equal(loaded.jsonSchema.properties.Inner.title, undefined)
+})
+
+test('shared subschemas are the $ids exported from files in subfolders of the schema directory', async () => {
+    const dir = schemaDir({
+        'step_a.js': moduleSource({ id: 'step_a', kind: 'A', field: 'StepConfig', schema: "strictObject().prop('X', S.object().id('#Local'))" }),
+        'auth/types.js': `
+import S from 'fluent-json-schema'
+export const basic = S.object().id('#Basic')
+export const noId = S.object()
+export const notASchema = 42
+`,
+        'paging/deeper/more.js': `
+import S from 'fluent-json-schema'
+export default S.object().id('#Deep')
+`,
+    })
+    assert.deepEqual([...await loadSharedIds(dir)].sort(), ['#Basic', '#Deep'])
 })

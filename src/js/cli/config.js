@@ -24,5 +24,6 @@ export const loadConfig = async (configPath = DEFAULT_CONFIG_PATH) => {
         kindField: raw.kindField,
         idFields: raw.idFields ?? [],
         schemas: path.resolve(baseDir, raw.schemas),
+        enrichment: raw.enrichment && path.resolve(baseDir, raw.enrichment),
     }
 }

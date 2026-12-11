@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 import { parseArgs } from 'util'
 import { DEFAULT_CONFIG_PATH, loadConfig } from '../src/js/cli/config.js'
-import { loadSchemas } from '../src/js/cli/schema_module.js'
+import { loadSchemas, loadSharedIds } from '../src/js/cli/schema_module.js'
+import { loadEnrichment, enrichSchemas } from '../src/js/cli/enrichment.js'
 import { readInput } from '../src/js/cli/input.js'
 import { validateRows, INVALID } from '../src/js/cli/validate.js'
 import { printReport } from '../src/js/cli/report.js'
@@ -35,10 +36,12 @@ validate:
 
 emit:
   -o, --out <dir>         Output folder (default ${DEFAULT_EMIT_DIR})
+      --include-drafts    Also merge draft entries of the enrichment documents
 
 docs:
   -o, --out <dir>         Output folder (default ${DEFAULT_DOCS_DIR})
       --include-deprecated  Keep deprecated properties, marked as such
+      --include-drafts    Also merge draft entries of the enrichment documents
 
 init:
       --force             Overwrite an existing config file
@@ -48,6 +51,16 @@ const toIndex = (flag, raw, min) => {
     const n = Number(raw)
     if (!Number.isInteger(n) || n < min) throw new Error(`${flag} must be an integer >= ${min}, got: ${raw}`)
     return n
+}
+
+/** The schema modules with their enrichment documents merged in, when the config names a directory. */
+const loadEnrichedSchemas = async (config, opts) => {
+    const schemas = await loadSchemas(config.schemas, { allowAdditional: opts['allow-additional'] })
+    if (!config.enrichment) return schemas
+    return enrichSchemas(schemas, loadEnrichment(config.enrichment), {
+        sharedIds: await loadSharedIds(config.schemas),
+        includeDrafts: opts['include-drafts'],
+    })
 }
 
 const main = async () => {
@@ -66,6 +79,7 @@ const main = async () => {
             random: { type: 'boolean', default: false },
             out: { type: 'string', short: 'o' },
             'include-deprecated': { type: 'boolean', default: false },
+            'include-drafts': { type: 'boolean', default: false },
             force: { type: 'boolean', default: false },
             help: { type: 'boolean', short: 'h', default: false },
         },
@@ -85,13 +99,13 @@ const main = async () => {
         }
         case 'emit': {
             const config = await loadConfig(opts.config)
-            const schemas = await loadSchemas(config.schemas, { allowAdditional: opts['allow-additional'] })
+            const schemas = await loadEnrichedSchemas(config, opts)
             for (const f of emitSchemas(schemas, opts.out ?? DEFAULT_EMIT_DIR)) console.log(`Wrote ${f}`)
             return 0
         }
         case 'docs': {
             const config = await loadConfig(opts.config)
-            const schemas = await loadSchemas(config.schemas, { allowAdditional: opts['allow-additional'] })
+            const schemas = await loadEnrichedSchemas(config, opts)
             for (const f of await writeDocs(schemas, opts.out ?? DEFAULT_DOCS_DIR, { includeDeprecated: opts['include-deprecated'] })) console.log(`Wrote ${f}`)
             return 0
         }
@@ -105,7 +119,7 @@ const main = async () => {
             }
             const config = await loadConfig(opts.config)
             const schemas = await loadSchemas(config.schemas, { allowAdditional: opts['allow-additional'] })
-            if (opts.emit) for (const f of emitSchemas(schemas, opts.emit)) console.error(`Wrote ${f}`)
+            if (opts.emit) for (const f of emitSchemas(await loadEnrichedSchemas(config, opts), opts.emit)) console.error(`Wrote ${f}`)
             const rows = readInput(rest[0] ?? config.input)
             const results = validateRows(rows, {
                 kindField: config.kindField,

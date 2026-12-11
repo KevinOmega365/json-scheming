@@ -108,3 +108,37 @@ test('docs --include-deprecated keeps deprecated properties and marks them depre
     const page = fs.readFileSync(path.join(out, 'step_stored.md'), 'utf8')
     assert.match(page, /Deprecated\. The procedure, as older configs name it/)
 })
+
+/** Run `scheming emit` against the CLI fixture and read back one emitted JSON Schema. */
+const emit = (outName, ...args) => {
+    const out = freshDir(outName)
+    const run = spawnSync(process.execPath, [BIN, 'emit', '--config', path.join(FIXTURE, 'scheming.config.js'), '-o', out, ...args], { encoding: 'utf8' })
+    const read = (id) => JSON.parse(fs.readFileSync(path.join(out, `${id}.json`), 'utf8'))
+    return { code: run.status, stderr: run.stderr, read }
+}
+
+test('emit merges the reviewed entries of the enrichment documents, shared ones included, and leaves drafts out', () => {
+    const { code, stderr, read } = emit('emit-enriched')
+
+    assert.equal(code, 0, stderr)
+    const schema = read('step_stored')
+    assert.equal(schema.properties.Procedure.description, 'The stored procedure to run.')
+    assert.deepEqual(schema.properties.Procedure.examples, ['dbo.Fixture'])
+    assert.equal(schema.properties.Handler.oneOf[0].properties.Size.description, 'How many rows the handler takes at once.')
+    assert.equal(schema.description, 'Fixture schema module', 'the draft root description is left out')
+})
+
+test('emit --include-drafts merges draft entries too', () => {
+    const { code, stderr, read } = emit('emit-drafts', '--include-drafts')
+
+    assert.equal(code, 0, stderr)
+    assert.equal(read('step_stored').description, 'A guess at what the step does.')
+})
+
+test('docs shows the descriptions from the enrichment documents', () => {
+    freshDir('docs-enriched')
+    const { code, stderr, out } = docs('docs-enriched')
+
+    assert.equal(code, 0, stderr)
+    assert.match(fs.readFileSync(path.join(out, 'step_stored.md'), 'utf8'), /The stored procedure to run\./)
+})

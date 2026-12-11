@@ -15,6 +15,10 @@ export default {
     // Directory of schema modules. Every top-level .js file in it is one schema module,
     // declaring the kind and config field it covers. Subfolders hold shared helpers.
     schemas: './src/js/schema',
+
+    // Directory of enrichment documents (optional): <schema module id>.md, and shared/<$id>.md
+    // for the shared subschemas. Merged into the output of emit and docs.
+    enrichment: './src/enrichment',
 }
 `
 
