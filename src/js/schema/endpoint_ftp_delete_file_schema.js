@@ -7,6 +7,7 @@ import { schemaModule, strictObject } from '../cli/schema_module.js'
 
 const credentials = strictObject()
     .id('#endpoint_ftp_delete_file.credentials')
+    .title('Credentials')
     .prop('SshHostKey', S.string().required())
     .prop('Username', S.string().required())
     .prop('Password', S.string().required())

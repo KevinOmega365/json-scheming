@@ -7,6 +7,7 @@ import { schemaModule, strictObject } from '../cli/schema_module.js'
 
 const extraField = strictObject()
     .id('#step_api_rest_request.extra_field')
+    .title('Extra Field')
     .prop('FieldName', S.string().required())
     .prop('FieldValue', S.string().required())
 
@@ -14,6 +15,7 @@ const extraField = strictObject()
 
 const queryUriSegment = strictObject()
     .id('#step_api_rest_request.query_uri_segment')
+    .title('Query URI Segment')
     .prop('Segment', S.string().required())
     .prop('SegmentValue', S.string().required())
 

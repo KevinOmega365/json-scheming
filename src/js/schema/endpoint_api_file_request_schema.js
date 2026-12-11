@@ -23,6 +23,7 @@ const directUrlFileHandler = strictObject()
     )
     .prop('ToDownloadViewFilestoreTableColumnMapping',
         S.object()
+            .title('Filestore Table Column Mapping')
             .additionalProperties(S.string()) // free string mapping
     )
     .prop('Type',
@@ -42,6 +43,7 @@ const delegatedUrlFileHandler = strictObject()
     .prop('FilterOnBatchRef', S.boolean())
     .prop('FilterOnGroupRef', S.boolean())
     .prop('LargeFileHandling', strictObject()
+        .title('Large File Handling')
         .prop('FileSizeColumnName', S.string().required())
         .prop('LargeFileSizeThresholdBytes', S.integer().required())
         .prop('TempFileFolderName', S.string().required())
@@ -50,9 +52,10 @@ const delegatedUrlFileHandler = strictObject()
         S.array()
             .items(S.string())
     )
-    .prop('RequestBodyTemplate', S.object().required())
+    .prop('RequestBodyTemplate', S.object().title('Request Body Template').required())
     .prop('ToDownloadViewFilestoreTableColumnMapping',
         S.object()
+            .title('Filestore Table Column Mapping')
             .additionalProperties(S.string()) // free string mapping
     )
     .prop('Type',

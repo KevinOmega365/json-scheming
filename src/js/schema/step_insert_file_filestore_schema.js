@@ -7,12 +7,14 @@ import { schemaModule, strictObject } from '../cli/schema_module.js'
 
 const ignoreFile = strictObject()
     .id('#step_insert_file_filestore.file_to_ignore')
+    .title('File to Ignore')
     .prop('FileName', S.string().required())
 
 ///////////////////////////////////////////////////////// mapping field type //
 
 const mappingField = strictObject()
     .id('#step_insert_file_filestore.mapping_field')
+    .title('Mapping Field')
     .prop('FileNamePartIndex', S.integer().required())
     .prop('Field', S.string().required())
 

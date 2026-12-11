@@ -7,6 +7,7 @@ import { schemaModule, strictObject } from '../cli/schema_module.js'
 
 const parameter = strictObject()
     .id('#StoredProcedure.Parameter')
+    .title('Parameter')
     .prop('ParameterName', S.string().required())
     .prop('ParameterValue', S.string().required())
     .prop('ParameterType', S.string().required())

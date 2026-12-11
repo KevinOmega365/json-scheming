@@ -8,6 +8,7 @@ import { schemaModule, strictObject } from '../cli/schema_module.js'
 
 const fieldMapping = strictObject()
     .id('#step_custom.field_mapping')
+    .title('Field Mapping')
     .prop('Column', S.string().required())
     .prop('DBColumnName', S.string().required())
     .prop('Source', S.string())

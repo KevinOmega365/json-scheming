@@ -63,3 +63,13 @@ test('every oneOf and anyOf variant in a real schema module has a title', () => 
             .map(([at]) => `${path.basename(file)}#${at}`))
     assert.deepEqual(offenders, [])
 })
+
+test('every object schema in a real schema module has a title', () => {
+    // Structural titles live in the schema module: without one, the schema documentation
+    // calls a nested object, array item or map "Untitled object".
+    const offenders = modules.flatMap(({ file, jsonSchema }) =>
+        [...subschemas(jsonSchema)]
+            .filter(([, node]) => node.type === 'object' && !node.title)
+            .map(([at]) => `${path.basename(file)}#${at || '/'}`))
+    assert.deepEqual(offenders, [])
+})

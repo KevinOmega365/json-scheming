@@ -7,6 +7,7 @@ import { schemaModule, strictObject } from '../cli/schema_module.js'
 
 const ignoreFile = strictObject()
     .id('#step_import_file_json.file_to_ignore')
+    .title('File to Ignore')
     .prop('FileName', S.string().required())
 
 ///////////////////////////////////////////////////////////////////// schema //

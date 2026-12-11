@@ -76,6 +76,7 @@ export default schemaModule({
         .prop('QUERY_TIMEOUT', S.integer())
         .prop('QueryHeaderAttributes',
             S.object()
+                .title('Query Header Attributes')
                 .additionalProperties(S.string()) // free string mapping
         )
         .prop('QueryUri', S.string().required())
@@ -91,8 +92,8 @@ export default schemaModule({
         )
         .prop('SECRET_EXPIRATION', S.string())
         .prop('xStoreMode', S.string().deprecated()) // todo: get rid of this
-        .prop('xxAuthenticationHandlerConfig', S.object().deprecated()) // todo: get rid of this
-        .prop('xxPagingHandlerConfig', S.object().deprecated()) // todo: get rid of this
+        .prop('xxAuthenticationHandlerConfig', S.object().title('xx Authentication Handler Config').deprecated()) // todo: get rid of this
+        .prop('xxPagingHandlerConfig', S.object().title('xx Paging Handler Config').deprecated()) // todo: get rid of this
         .prop('xxQueryUri', S.string().deprecated()) // todo: get rid of this
         .prop('xyzaa', S.string().deprecated()) // todo: get rid of this,
 })
