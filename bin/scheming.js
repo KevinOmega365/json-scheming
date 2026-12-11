@@ -4,7 +4,8 @@ import { DEFAULT_CONFIG_PATH, loadConfig } from '../src/js/cli/config.js'
 import { loadSchemas, loadSharedIds } from '../src/js/cli/schema_module.js'
 import { loadEnrichment, enrichSchemas } from '../src/js/cli/enrichment.js'
 import { readInput } from '../src/js/cli/input.js'
-import { validateRows, INVALID } from '../src/js/cli/validate.js'
+import { validateRows, INVALID, VALID, INSTANCE } from '../src/js/cli/validate.js'
+import { runEnrich } from '../src/js/cli/enrich.js'
 import { printReport } from '../src/js/cli/report.js'
 import { DEFAULT_EMIT_DIR, emitSchemas } from '../src/js/cli/emit.js'
 import { writeInit } from '../src/js/cli/init.js'
@@ -16,6 +17,7 @@ Commands:
   validate [input]   Check config instances against their schema modules
   emit               Write the JSON Schema for every schema module
   docs               Write the schema documentation as Markdown
+  enrich [input]     Add draft entries to the enrichment documents, then report
   init               Create a starter ${DEFAULT_CONFIG_PATH}
 
 Options:
@@ -42,6 +44,10 @@ docs:
   -o, --out <dir>         Output folder (default ${DEFAULT_DOCS_DIR})
       --include-deprecated  Keep deprecated properties, marked as such
       --include-drafts    Also merge draft entries of the enrichment documents
+
+enrich:
+  Appends a draft entry, with examples from the valid config instances, for every
+  property path without one. Never changes an existing entry.
 
 init:
       --force             Overwrite an existing config file
@@ -107,6 +113,19 @@ const main = async () => {
             const config = await loadConfig(opts.config)
             const schemas = await loadEnrichedSchemas(config, opts)
             for (const f of await writeDocs(schemas, opts.out ?? DEFAULT_DOCS_DIR, { includeDeprecated: opts['include-deprecated'] })) console.log(`Wrote ${f}`)
+            return 0
+        }
+        case 'enrich': {
+            const config = await loadConfig(opts.config)
+            if (!config.enrichment) throw new Error(`${opts.config}: "enrichment" (the enrichment document directory) is required for enrich`)
+            const schemas = await loadSchemas(config.schemas)
+            const results = validateRows(readInput(rest[0] ?? config.input), { kindField: config.kindField, idFields: config.idFields, schemas })
+            const instances = new Map()
+            for (const r of results.filter(r => r.status === VALID)) {
+                if (!instances.has(r.schema)) instances.set(r.schema, [])
+                instances.get(r.schema).push(r[INSTANCE])
+            }
+            runEnrich({ schemas, sharedIds: await loadSharedIds(config.schemas), dir: config.enrichment, instances })
             return 0
         }
         case 'validate': {

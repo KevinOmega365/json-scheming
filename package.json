@@ -8,7 +8,8 @@
     "emit": "node bin/scheming.js emit",
     "test": "node --test test/",
     "prepare": "husky",
-    "docs": "node bin/scheming.js docs"
+    "docs": "node bin/scheming.js docs",
+    "enrich": "node bin/scheming.js enrich"
   },
   "keywords": [],
   "author": "",
