@@ -20,10 +20,20 @@ _Avoid_: field (that is the config field holding the whole config instance)
 How a schema module is grown from the evidence: start from an empty strict schema, add every property the error groups reveal as required, relax the ones some config instances lack to optional, and mark obvious outliers deprecated. Repeat until coverage.
 
 **Schema module**
-A hand-written definition of the formal schema for the config instances of one kind in one config field. It names the kind and config field it covers. The source of truth; the emitted JSON Schema is derived from it.
+A hand-written definition of the formal schema for the config instances of one kind in one config field. It names the kind and config field it covers. The source of truth for what a config instance may contain; the emitted JSON Schema is derived from it and its enrichment document.
 
 **Coverage**
 The state where every config instance of a kind validates against its schema. The goal of the refinement loop.
+
+**Enrichment**
+Adding human-facing annotations (title, description, examples, `$comment`) to a schema that has coverage, without changing what it accepts. Follows the refinement loop.
+
+**Enrichment document**
+The Markdown file holding the annotations of one schema module, or of one shared subschema, as entries keyed by property path. Reviewed by domain experts and merged into the emitted JSON Schema and the schema documentation.
+_Avoid_: description file, annotations (for the document itself)
+
+**Draft** / **Reviewed**
+The status of an entry in an enrichment document. A draft entry may be guessed or incomplete; a reviewed entry has been checked by someone who knows the kind. Only reviewed entries reach consumers by default.
 
 **Skipped**
 A config instance that no schema applies to (unknown kind, a filled config field with no schema module for its kind, or the config is absent for that kind). Neither valid nor invalid.
