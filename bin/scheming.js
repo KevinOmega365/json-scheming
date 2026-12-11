@@ -7,12 +7,14 @@ import { validateRows, INVALID } from '../src/js/cli/validate.js'
 import { printReport } from '../src/js/cli/report.js'
 import { DEFAULT_EMIT_DIR, emitSchemas } from '../src/js/cli/emit.js'
 import { writeInit } from '../src/js/cli/init.js'
+import { DEFAULT_DOCS_DIR, writeDocs } from '../src/js/cli/docs.js'
 
 const USAGE = `Usage: scheming <command> [options]
 
 Commands:
   validate [input]   Check config instances against their schema modules
   emit               Write the JSON Schema for every schema module
+  docs               Write the schema documentation as Markdown
   init               Create a starter ${DEFAULT_CONFIG_PATH}
 
 Options:
@@ -33,6 +35,10 @@ validate:
 
 emit:
   -o, --out <dir>         Output folder (default ${DEFAULT_EMIT_DIR})
+
+docs:
+  -o, --out <dir>         Output folder (default ${DEFAULT_DOCS_DIR})
+      --include-deprecated  Keep deprecated properties, marked as such
 
 init:
       --force             Overwrite an existing config file
@@ -58,7 +64,8 @@ const main = async () => {
             group: { type: 'string', short: 'g', multiple: true },
             whole: { type: 'boolean', default: false },
             random: { type: 'boolean', default: false },
-            out: { type: 'string', short: 'o', default: DEFAULT_EMIT_DIR },
+            out: { type: 'string', short: 'o' },
+            'include-deprecated': { type: 'boolean', default: false },
             force: { type: 'boolean', default: false },
             help: { type: 'boolean', short: 'h', default: false },
         },
@@ -79,7 +86,13 @@ const main = async () => {
         case 'emit': {
             const config = await loadConfig(opts.config)
             const schemas = await loadSchemas(config.schemas, { allowAdditional: opts['allow-additional'] })
-            for (const f of emitSchemas(schemas, opts.out)) console.log(`Wrote ${f}`)
+            for (const f of emitSchemas(schemas, opts.out ?? DEFAULT_EMIT_DIR)) console.log(`Wrote ${f}`)
+            return 0
+        }
+        case 'docs': {
+            const config = await loadConfig(opts.config)
+            const schemas = await loadSchemas(config.schemas, { allowAdditional: opts['allow-additional'] })
+            for (const f of await writeDocs(schemas, opts.out ?? DEFAULT_DOCS_DIR, { includeDeprecated: opts['include-deprecated'] })) console.log(`Wrote ${f}`)
             return 0
         }
         case 'validate': {

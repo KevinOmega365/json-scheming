@@ -6,6 +6,7 @@ import { strictObject } from '../../cli/schema_module.js'
 ///////////////////////////////////////////// cursorContentJsonPagingHandler //
 export const cursorContentJsonPagingHandler = strictObject()
     .id('#CursorContent.JsonPagingHandler')
+    .title('Cursor Content JSON Paging')
     .prop('OldType', S.string()) // todo: get rid of this
     .prop('Type',
         S.string()
@@ -20,6 +21,7 @@ export const cursorContentJsonPagingHandler = strictObject()
 
 export const cursorUrlDBQueuePagingHandler = strictObject()
     .id('#CursorUrl.DBQueuePagingHandler')
+    .title('Cursor URL DB Queue Paging')
     .prop('OldType', S.string()) // todo: get rid of this
     .prop('Type',
         S.string()
@@ -35,6 +37,7 @@ export const cursorUrlDBQueuePagingHandler = strictObject()
 
 export const cursorUrlNextLinkPagingHandler = strictObject()
     .id('#CursorUrl.NextLinkPagingHandler')
+    .title('Cursor URL Next Link Paging')
     .prop('OldType', S.string()) // todo: get rid of this
     .prop('Type',
         S.string()
@@ -48,6 +51,7 @@ export const cursorUrlNextLinkPagingHandler = strictObject()
 
 export const incrementUrlDefaultPagingHandler = strictObject()
     .id('#IncrementUrl.DefaultPagingHandler')
+    .title('Increment URL Paging')
     .prop('OldType', S.string()) // todo: get rid of this
     .prop('TargetVariable', S.string().required())
     .prop('Type', S.string()
@@ -62,6 +66,7 @@ export const incrementUrlDefaultPagingHandler = strictObject()
 
 export const noPagingDefaultPagingHandler = strictObject()
     .id('#NoPaging.DefaultPagingHandler')
+    .title('No Paging')
     .prop('OldType', S.string()) // todo: get rid of this
     .prop('Type',
         S.string()

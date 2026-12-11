@@ -54,3 +54,12 @@ test('every object schema with properties in a real schema module sets additiona
             .map(([at]) => `${path.basename(file)}#${at || '/'}`))
     assert.deepEqual(offenders, [])
 })
+
+test('every oneOf and anyOf variant in a real schema module has a title', () => {
+    // Without one, the schema documentation calls the variant "Untitled object".
+    const offenders = modules.flatMap(({ file, jsonSchema }) =>
+        [...subschemas(jsonSchema)]
+            .filter(([at, node]) => /\/(oneOf|anyOf)\/\d+$/.test(at) && !node.title)
+            .map(([at]) => `${path.basename(file)}#${at}`))
+    assert.deepEqual(offenders, [])
+})

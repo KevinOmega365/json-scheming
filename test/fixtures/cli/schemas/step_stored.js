@@ -7,5 +7,7 @@ export default schemaModule({
     field: 'StepConfig',
     title: 'Stored',
     description: 'Fixture schema module',
-    schema: strictObject().prop('Procedure', S.string().required()),
+    schema: strictObject()
+        .prop('Procedure', S.string().required())
+        .prop('OldProcedure', S.string().description('The procedure, as older configs name it').deprecated()),
 })

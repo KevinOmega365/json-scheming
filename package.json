@@ -7,12 +7,14 @@
     "validate": "node bin/scheming.js validate",
     "emit": "node bin/scheming.js emit",
     "test": "node --test test/",
-    "prepare": "husky"
+    "prepare": "husky",
+    "docs": "node bin/scheming.js docs"
   },
   "keywords": [],
   "author": "",
   "license": "ISC",
   "dependencies": {
+    "@adobe/jsonschema2md": "^9.3.0",
     "ajv": "^8.20.0",
     "fluent-json-schema": "^6.0.2",
     "sanitize-filename": "^1.6.4"
@@ -23,5 +25,8 @@
   },
   "devDependencies": {
     "husky": "^9.1.7"
+  },
+  "engines": {
+    "node": ">=22.17"
   }
 }

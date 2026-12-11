@@ -15,7 +15,11 @@ npm install
 1. Export the configs in `{fields, data}` format (e.g. via `src/sql/get_endpoint_cofigs.sql`) to `data/input/`.
 2. `npm run validate`: see which config instances fail, with errors grouped by path.
 3. Extend the kind's schema module in `src/js/schema/` and re-run until it reports 0 invalid.
-4. `npm run emit`: write the JSON Schema files for UI / API consumers.
+4. `npx scheming emit`: write the JSON Schema files for UI / API consumers.
+5. `npm run docs`: write the schema documentation for the same consumers, as Markdown: a `README.md` index,
+   and per schema module an `<id>.md` page with the pages of its nested objects in an `<id>/` folder. Each run
+   replaces those files and leaves the rest of the output folder alone. Deprecated properties are left out;
+   `--include-deprecated` keeps them, marked as deprecated.
 
 ## Tests
 
@@ -29,10 +33,11 @@ npm test
 scheming validate [input] [-f table|json] [-k <kind>]... [--only-invalid] [--emit <dir>] [--allow-additional]
                   [-e <n>] [-g <index>]... [--whole] [--random]
 scheming emit [-o <dir>] [--allow-additional]
+scheming docs [-o <dir>] [--allow-additional] [--include-deprecated]
 scheming init [--force]
 ```
 
-Run them from the repo with `npm run validate` / `npm run emit`, or `node bin/scheming.js <command>` (needed for `init`,
+Run them from the repo with `npm run validate` / `npm run emit` / `npm run docs`, or `node bin/scheming.js <command>` (needed for `init`,
 which has no npm script). `npx scheming` does not work inside this repo: npm does not link a package's own `bin`, so
 `npx` looks for a `scheming` package on the registry instead. Run `npm link` once if you want a global `scheming` command.
 

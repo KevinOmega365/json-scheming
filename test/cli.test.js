@@ -2,6 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { spawnSync } from 'child_process'
 import path from 'path'
+import fs from 'fs'
 
 const BIN = path.resolve('bin/scheming.js')
 const FIXTURE = path.resolve('test/fixtures/cli')
@@ -41,4 +42,69 @@ test('validate skips a filled config field that has no schema module, even when 
         ['EndpointConfig', 'skipped', 'optional config is absent'],
         ['StepConfig', 'skipped', 'no schema module for config field'],
     ])
+})
+
+const TMP = path.resolve('test/.tmp')
+
+/** Run `scheming docs` against the CLI fixture into a fresh folder under test/.tmp. */
+const docs = (outName, ...args) => {
+    const out = path.join(TMP, outName)
+    const run = spawnSync(process.execPath, [BIN, 'docs', '--config', path.join(FIXTURE, 'scheming.config.js'), '-o', out, ...args], { encoding: 'utf8' })
+    return { code: run.status, stdout: run.stdout, stderr: run.stderr, out }
+}
+
+const freshDir = (name) => {
+    const dir = path.join(TMP, name)
+    fs.rmSync(dir, { recursive: true, force: true })
+    return dir
+}
+
+test('docs writes a README index and a page per schema module, with its subschema pages in a folder of the same name', () => {
+    freshDir('docs-layout')
+    const { code, stdout, stderr, out } = docs('docs-layout')
+
+    assert.equal(code, 0, stderr)
+    const readme = fs.readFileSync(path.join(out, 'README.md'), 'utf8')
+    assert.match(readme, /Stored/)
+    assert.match(readme, /Custom endpoint/)
+    assert.match(fs.readFileSync(path.join(out, 'step_stored.md'), 'utf8'), /Procedure/)
+    assert.ok(fs.existsSync(path.join(out, 'endpoint_custom.md')))
+    assert.ok(fs.existsSync(path.join(out, 'step_stored', 'properties-procedure.md')))
+    assert.deepEqual(stdout.trim().split(/\r?\n/), [
+        `Wrote ${path.join(out, 'README.md')}`,
+        `Wrote ${path.join(out, 'endpoint_custom.md')}`,
+        `Wrote ${path.join(out, 'step_stored.md')}`,
+    ])
+})
+
+test('docs replaces the pages of each schema module and leaves other files in the output folder alone', () => {
+    const out = freshDir('docs-stale')
+    fs.mkdirSync(path.join(out, 'step_stored'), { recursive: true })
+    fs.writeFileSync(path.join(out, 'step_stored', 'properties-renamed.md'), 'stale')
+    fs.writeFileSync(path.join(out, 'notes.md'), 'mine')
+
+    const { code, stderr } = docs('docs-stale')
+
+    assert.equal(code, 0, stderr)
+    assert.ok(!fs.existsSync(path.join(out, 'step_stored', 'properties-renamed.md')), 'stale page should be removed')
+    assert.ok(fs.existsSync(path.join(out, 'step_stored', 'properties-procedure.md')))
+    assert.equal(fs.readFileSync(path.join(out, 'notes.md'), 'utf8'), 'mine')
+})
+
+test('docs leaves out deprecated properties', () => {
+    freshDir('docs-deprecated')
+    const { code, stderr, out } = docs('docs-deprecated')
+
+    assert.equal(code, 0, stderr)
+    assert.doesNotMatch(fs.readFileSync(path.join(out, 'step_stored.md'), 'utf8'), /OldProcedure/)
+    assert.ok(!fs.existsSync(path.join(out, 'step_stored', 'properties-oldprocedure.md')))
+})
+
+test('docs --include-deprecated keeps deprecated properties and marks them deprecated', () => {
+    freshDir('docs-include-deprecated')
+    const { code, stderr, out } = docs('docs-include-deprecated', '--include-deprecated')
+
+    assert.equal(code, 0, stderr)
+    const page = fs.readFileSync(path.join(out, 'step_stored.md'), 'utf8')
+    assert.match(page, /Deprecated\. The procedure, as older configs name it/)
 })

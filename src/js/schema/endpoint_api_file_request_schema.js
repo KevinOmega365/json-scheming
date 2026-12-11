@@ -7,6 +7,7 @@ import { schemaModule, strictObject } from '../cli/schema_module.js'
 
 const basicAuthenticator = strictObject()
     .id('#BasicAuthenticator')
+    .title('Basic Auth')
     .prop('Type',
         S.string()
             .const('Integrations.Interface.RestAPI.AuthenticationHandlers.BasicAuthenticator')
@@ -22,6 +23,7 @@ const basicAuthenticator = strictObject()
 
 const oauth2ClientCredentialsAuthenticator = strictObject()
     .id('#OAUTH2ClientCredentialsAuthenticator')
+    .title('OAuth 2 Client')
     .prop('Type',
         S.string()
             .const('Integrations.Interface.RestAPI.AuthenticationHandlers.OAUTH2ClientCredentialsAuthenticator')
@@ -43,6 +45,7 @@ const oauth2ClientCredentialsAuthenticator = strictObject()
 
 const directUrlFileHandler = strictObject()
     .id('#DirectUrlFileHandler')
+    .title('Direct URL File Handler')
 
     .prop('FileDownloadMaxDegreeOfParallelism', S.integer())
     .prop('FileNameColumnName', S.string())
@@ -67,6 +70,7 @@ const directUrlFileHandler = strictObject()
 
 const delegatedUrlFileHandler = strictObject()
     .id('#DelegatedUrlFileHandler')
+    .title('Delegated URL File Handler')
 
     .prop('FileDownloadMaxDegreeOfParallelism', S.integer())
     .prop('FileNameColumnName', S.string())
@@ -98,6 +102,7 @@ const delegatedUrlFileHandler = strictObject()
 
 const noPagingHandler = strictObject()
         .id('#NoPagingHandler')
+        .title('No Paging')
         .prop('OldType', S.string()) // todo: get rid of this
         .prop('Type',
             S.string()
