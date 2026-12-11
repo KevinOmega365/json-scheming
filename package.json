@@ -15,7 +15,6 @@
   "author": "",
   "license": "ISC",
   "dependencies": {
-    "@adobe/jsonschema2md": "^9.3.0",
     "ajv": "^8.20.0",
     "fluent-json-schema": "^6.0.2",
     "sanitize-filename": "^1.6.4"

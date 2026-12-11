@@ -57,8 +57,15 @@ export const loadSchemas = async (dir, { allowAdditional = false } = {}) => {
  * The $ids of the shared subschemas: every fluent schema with a $id exported from a file in a
  * subfolder of `dir` (e.g. auth/, paging/). Each has its own enrichment document.
  */
-export const loadSharedIds = async (dir) => {
-    const ids = new Set()
+export const loadSharedIds = async (dir) => new Set((await loadSharedGroups(dir)).keys())
+
+/**
+ * The shared subschemas by the file that exports them: a Map from each $id to the name of its
+ * file without extension (e.g. '#BasicAuthenticator' → 'authenticator_types'). docs writes one
+ * page per such file.
+ */
+export const loadSharedGroups = async (dir) => {
+    const groups = new Map()
     const files = fs.readdirSync(dir, { withFileTypes: true, recursive: true })
         .filter(e => e.isFile() && /\.[cm]?js$/.test(e.name) && path.resolve(e.parentPath) !== path.resolve(dir))
         .map(e => path.join(e.parentPath, e.name))
@@ -66,10 +73,10 @@ export const loadSharedIds = async (dir) => {
     for (const file of files) {
         for (const value of Object.values(await import(pathToFileURL(file).href))) {
             const id = value?.isFluentSchema ? value.valueOf().$id : undefined
-            if (id) ids.add(id)
+            if (id) groups.set(id, path.basename(file).replace(/\.[cm]?js$/, ''))
         }
     }
-    return ids
+    return groups
 }
 
 /** Drop every `additionalProperties: false`, keeping typed maps intact. */

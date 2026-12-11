@@ -22,6 +22,9 @@ How a schema module is grown from the evidence: start from an empty strict schem
 **Schema module**
 A hand-written definition of the formal schema for the config instances of one kind in one config field. It names the kind and config field it covers. The source of truth for what a config instance may contain; the emitted JSON Schema is derived from it and its enrichment document.
 
+**Shared subschema**
+A subschema with a `$id` exported from a file in a subfolder of the schema directory (e.g. the authenticators in `auth/`), used as a variant in several schema modules. It has its own enrichment document, and the schema documentation describes it once, on one page per file.
+
 **Coverage**
 The state where every config instance of a kind validates against its schema. The goal of the refinement loop.
 

@@ -5,7 +5,7 @@ import path from 'path'
 import { pathToFileURL } from 'url'
 import Ajv from 'ajv'
 
-import { loadSchemas, loadSharedIds } from '../src/js/cli/schema_module.js'
+import { loadSchemas, loadSharedIds, loadSharedGroups } from '../src/js/cli/schema_module.js'
 
 const HELPER = pathToFileURL(path.resolve('src/js/cli/schema_module.js')).href
 
@@ -168,4 +168,5 @@ export default S.object().id('#Deep')
 `,
     })
     assert.deepEqual([...await loadSharedIds(dir)].sort(), ['#Basic', '#Deep'])
+    assert.deepEqual([...await loadSharedGroups(dir)].sort(), [['#Basic', 'types'], ['#Deep', 'more']])
 })

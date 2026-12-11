@@ -59,35 +59,37 @@ const freshDir = (name) => {
     return dir
 }
 
-test('docs writes a README index and a page per schema module, with its subschema pages in a folder of the same name', () => {
+test('docs writes a README index, a page per schema module and a page per shared subschema file, and lists them', () => {
     freshDir('docs-layout')
     const { code, stdout, stderr, out } = docs('docs-layout')
 
     assert.equal(code, 0, stderr)
     const readme = fs.readFileSync(path.join(out, 'README.md'), 'utf8')
-    assert.match(readme, /Stored/)
-    assert.match(readme, /Custom endpoint/)
-    assert.match(fs.readFileSync(path.join(out, 'step_stored.md'), 'utf8'), /Procedure/)
-    assert.ok(fs.existsSync(path.join(out, 'endpoint_custom.md')))
-    assert.ok(fs.existsSync(path.join(out, 'step_stored', 'properties-procedure.md')))
+    assert.match(readme, /\[Stored\]\(step_stored\.md\)/)
+    assert.match(readme, /\[Custom endpoint\]\(endpoint_custom\.md\)/)
+    assert.match(readme, /\[Handler types\]\(shared\/handler_types\.md\)/)
+    assert.match(fs.readFileSync(path.join(out, 'step_stored.md'), 'utf8'), /\| `Procedure` \| string \| yes \|/)
+    assert.match(fs.readFileSync(path.join(out, 'shared', 'handler_types.md'), 'utf8'), /## Fixture Handler/)
     assert.deepEqual(stdout.trim().split(/\r?\n/), [
         `Wrote ${path.join(out, 'README.md')}`,
         `Wrote ${path.join(out, 'endpoint_custom.md')}`,
         `Wrote ${path.join(out, 'step_stored.md')}`,
+        `Wrote ${path.join(out, 'shared', 'handler_types.md')}`,
     ])
 })
 
-test('docs replaces the pages of each schema module and leaves other files in the output folder alone', () => {
+test('docs replaces its own pages and leaves other files in the output folder alone', () => {
     const out = freshDir('docs-stale')
-    fs.mkdirSync(path.join(out, 'step_stored'), { recursive: true })
-    fs.writeFileSync(path.join(out, 'step_stored', 'properties-renamed.md'), 'stale')
+    fs.mkdirSync(path.join(out, 'shared'), { recursive: true })
+    fs.writeFileSync(path.join(out, 'shared', 'renamed_types.md'), 'stale')
+    fs.writeFileSync(path.join(out, 'step_stored.md'), 'stale')
     fs.writeFileSync(path.join(out, 'notes.md'), 'mine')
 
     const { code, stderr } = docs('docs-stale')
 
     assert.equal(code, 0, stderr)
-    assert.ok(!fs.existsSync(path.join(out, 'step_stored', 'properties-renamed.md')), 'stale page should be removed')
-    assert.ok(fs.existsSync(path.join(out, 'step_stored', 'properties-procedure.md')))
+    assert.ok(!fs.existsSync(path.join(out, 'shared', 'renamed_types.md')), 'stale shared subschema page should be removed')
+    assert.notEqual(fs.readFileSync(path.join(out, 'step_stored.md'), 'utf8'), 'stale')
     assert.equal(fs.readFileSync(path.join(out, 'notes.md'), 'utf8'), 'mine')
 })
 
@@ -97,7 +99,6 @@ test('docs leaves out deprecated properties', () => {
 
     assert.equal(code, 0, stderr)
     assert.doesNotMatch(fs.readFileSync(path.join(out, 'step_stored.md'), 'utf8'), /OldProcedure/)
-    assert.ok(!fs.existsSync(path.join(out, 'step_stored', 'properties-oldprocedure.md')))
 })
 
 test('docs --include-deprecated keeps deprecated properties and marks them deprecated', () => {
@@ -141,4 +142,5 @@ test('docs shows the descriptions from the enrichment documents', () => {
 
     assert.equal(code, 0, stderr)
     assert.match(fs.readFileSync(path.join(out, 'step_stored.md'), 'utf8'), /The stored procedure to run\./)
+    assert.match(fs.readFileSync(path.join(out, 'shared', 'handler_types.md'), 'utf8'), /How many rows the handler takes at once\./)
 })

@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 import { parseArgs } from 'util'
 import { DEFAULT_CONFIG_PATH, loadConfig } from '../src/js/cli/config.js'
-import { loadSchemas, loadSharedIds } from '../src/js/cli/schema_module.js'
+import { loadSchemas, loadSharedIds, loadSharedGroups } from '../src/js/cli/schema_module.js'
 import { loadEnrichment, enrichSchemas } from '../src/js/cli/enrichment.js'
 import { readInput } from '../src/js/cli/input.js'
 import { validateRows, INVALID, VALID, INSTANCE } from '../src/js/cli/validate.js'
@@ -16,7 +16,7 @@ const USAGE = `Usage: scheming <command> [options]
 Commands:
   validate [input]   Check config instances against their schema modules
   emit               Write the JSON Schema for every schema module
-  docs               Write the schema documentation as Markdown
+  docs               Write the schema documentation as Markdown pages
   enrich [input]     Add draft entries to the enrichment documents, then report
   init               Create a starter ${DEFAULT_CONFIG_PATH}
 
@@ -112,7 +112,8 @@ const main = async () => {
         case 'docs': {
             const config = await loadConfig(opts.config)
             const schemas = await loadEnrichedSchemas(config, opts)
-            for (const f of await writeDocs(schemas, opts.out ?? DEFAULT_DOCS_DIR, { includeDeprecated: opts['include-deprecated'] })) console.log(`Wrote ${f}`)
+            const sharedGroups = await loadSharedGroups(config.schemas)
+            for (const f of writeDocs(schemas, opts.out ?? DEFAULT_DOCS_DIR, { includeDeprecated: opts['include-deprecated'], sharedGroups })) console.log(`Wrote ${f}`)
             return 0
         }
         case 'enrich': {

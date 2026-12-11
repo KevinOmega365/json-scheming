@@ -21,8 +21,11 @@ npm install
    See [Enrichment](#enrichment).
 5. `npm run emit`: write the JSON Schema files for UI / API consumers, with the reviewed enrichment merged in.
 6. `npm run docs`: write the schema documentation for the same consumers, as Markdown: a `README.md` index,
-   and per schema module an `<id>.md` page with the pages of its nested objects in an `<id>/` folder. Each run
-   replaces those files and leaves the rest of the output folder alone. Deprecated properties are left out;
+   an `<id>.md` page per schema module (an example config instance, a property table, a table per nested object
+   and per variant, and notes with the longer descriptions and the "To confirm:" questions of drafts), and a
+   `shared/<file>.md` page per file of shared subschemas, linked from every page that uses them
+   ([ADR 0003](docs/adr/0003-docs-renders-its-own-pages.md)). Each run replaces those files and the `shared/`
+   folder, and leaves the rest of the output folder alone. Deprecated properties are left out;
    `--include-deprecated` keeps them, marked as deprecated. `--include-drafts` (on `emit` too) also merges draft entries.
 
 ## Tests
