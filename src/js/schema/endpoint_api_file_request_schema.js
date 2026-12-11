@@ -2,44 +2,8 @@
 
 import S from 'fluent-json-schema'
 import { schemaModule, strictObject } from '../cli/schema_module.js'
-
-//////////////////////////////////////////////////////// authenticator types //
-
-const basicAuthenticator = strictObject()
-    .id('#BasicAuthenticator')
-    .title('Basic Auth')
-    .prop('Type',
-        S.string()
-            .const('Integrations.Interface.RestAPI.AuthenticationHandlers.BasicAuthenticator')
-            .default('Integrations.Interface.RestAPI.AuthenticationHandlers.BasicAuthenticator')
-            .required()
-    )
-    .prop('Parameters',
-        strictObject()
-            .required()
-            .prop('username', S.string().required())
-            .prop('password', S.string().required())
-    )
-
-const oauth2ClientCredentialsAuthenticator = strictObject()
-    .id('#OAUTH2ClientCredentialsAuthenticator')
-    .title('OAuth 2 Client')
-    .prop('Type',
-        S.string()
-            .const('Integrations.Interface.RestAPI.AuthenticationHandlers.OAUTH2ClientCredentialsAuthenticator')
-            .default('Integrations.Interface.RestAPI.AuthenticationHandlers.OAUTH2ClientCredentialsAuthenticator')
-            .required()
-    )
-    .prop('TokenUri', S.string().required())
-    .prop('TokenRequestTimeout', S.integer().required())
-    .prop('TokenRequestParameters',
-        strictObject()
-            .required()
-            .prop('grant_type', S.string().required())
-            .prop('Client_ID', S.string().required())
-            .prop('Client_Secret', S.string().required())
-            .prop('scope', S.string())
-    )
+import { basicAuthenticator, oauth2ClientCredentialsAuthenticator } from './auth/authenticator_types.js'
+import { noPagingDefaultPagingHandler } from './paging/paging_handler_types.js'
 
 ///////////////////////////////////////////////////////// file handler types //
 
@@ -98,19 +62,6 @@ const delegatedUrlFileHandler = strictObject()
             .required()
     )
 
-/////////////////////////////////////////////////////// paging handler types //
-
-const noPagingHandler = strictObject()
-        .id('#NoPagingHandler')
-        .title('No Paging')
-        .prop('OldType', S.string()) // todo: get rid of this
-        .prop('Type',
-            S.string()
-                .const('NoPaging.DefaultPagingHandler')
-                .default('NoPaging.DefaultPagingHandler')
-                .required()
-        )
-
 ///////////////////////////////////////////////////////////////////// schema //
 
 export default schemaModule({
@@ -136,7 +87,7 @@ export default schemaModule({
 
         .prop(
             'PagingHandlerConfig',
-            S.oneOf([noPagingHandler])
+            S.oneOf([noPagingDefaultPagingHandler])
         )
 
         .prop('QUERY_TIMEOUT', S.integer())
